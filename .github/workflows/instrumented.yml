@@ -1,10 +1,10 @@
 # Smoke tests on an emulator: the app must start and stay up on Android with and without Google apps.
-# Slow (an emulator boots in CI), so it runs on pushes to main, on pull requests that touch the app, and on demand.
+# Slow (an emulator boots in CI), so it runs on pushes to master, on pull requests that touch the app, and on demand.
 name: Instrumented smoke tests
 
 on:
   push:
-    branches: [main]
+    branches: [master]
   pull_request:
     paths:
       - "app/**"

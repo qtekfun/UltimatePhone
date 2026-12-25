@@ -41,7 +41,9 @@ subprojects {
 
     pluginManager.withPlugin("com.android.library") {
         extensions.configure<LibraryExtension> {
-            compileSdk = 37
+            compileSdk {
+                version = release(37) { minorApiLevel = 1 }
+            }
             defaultConfig {
                 minSdk = 31
                 consumerProguardFiles("consumer-rules.pro")

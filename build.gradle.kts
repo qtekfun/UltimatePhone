@@ -1,6 +1,8 @@
 import com.android.build.api.dsl.LibraryExtension
 import io.gitlab.arturbosch.detekt.Detekt
 import io.gitlab.arturbosch.detekt.extensions.DetektExtension
+import org.jetbrains.kotlin.gradle.dsl.KotlinVersion
+import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 import org.jlleitschuh.gradle.ktlint.KtlintExtension
 
 plugins {
@@ -34,6 +36,10 @@ subprojects {
     }
     tasks.withType<Detekt>().configureEach {
         jvmTarget = "17"
+    }
+    tasks.withType<KotlinCompile>().configureEach {
+        // Hilt 2.61 cannot read Kotlin 2.5 metadata yet.
+        compilerOptions.languageVersion.set(KotlinVersion.KOTLIN_2_4)
     }
     extensions.configure<KtlintExtension> {
         version.set(rootProject.libs.versions.ktlint)

@@ -31,7 +31,9 @@ val releaseKeystore: String? = System.getenv("UG_KEYSTORE_FILE")
 
 android {
     namespace = "com.qtekfun.ultimatephone"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
 
     defaultConfig {
         applicationId = "com.qtekfun.ultimatephone"

@@ -64,4 +64,11 @@
     <string name="design2_dup_empty_body">Your contacts have no repeated people.</string>
     <string name="design2_import_idle_body">Choose a vCard (.vcf) file to add the contacts in it to this phone.</string>
     <string name="design2_import_failed_body">Try another file.</string>
+    <string name="contacts_pick_title">Choose a contact</string>
+    <string name="contacts_pick_phone_title">Choose a number</string>
+    <string name="contacts_pick_email_title">Choose an e-mail</string>
+    <string name="contacts_pick_no_phone">This contact has no phone number</string>
+    <string name="contacts_pick_no_email">This contact has no e-mail</string>
+    <string name="contacts_pick_new">Create new contact</string>
+    <string name="contacts_add_to_title">Add to contact</string>
 </resources>

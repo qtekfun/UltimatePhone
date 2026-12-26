@@ -38,12 +38,14 @@ class ContactEditViewModel @Inject constructor(savedState: SavedStateHandle, pri
     private val lookupKey: String = savedState.get<String>(ARG_LOOKUP_KEY).orEmpty()
     private val prefilledNumber: String = savedState.get<String>(ARG_NUMBER).orEmpty()
 
+    private val prefill = ContactPrefill.decode(savedState[ARG_PREFILL])
+
     private val _state = MutableStateFlow(ContactEditState(isNew = lookupKey.isEmpty()))
     val state: StateFlow<ContactEditState> = _state
 
-    private val _saved = Channel<Unit>(Channel.BUFFERED)
+    private val _saved = Channel<String>(Channel.BUFFERED)
 
-    /** Fires once after the contact was written; the screen closes itself. */
+    /** Fires once, with the lookup key, after the contact was written; the screen closes itself. */
     val saved = _saved.receiveAsFlow()
 
     init {
@@ -53,15 +55,16 @@ class ContactEditViewModel @Inject constructor(savedState: SavedStateHandle, pri
     private suspend fun load() {
         val accounts = contacts.accounts()
         if (lookupKey.isEmpty()) {
-            val phone = LabeledValue(prefilledNumber, LabelTypes.MOBILE)
-            _state.update { it.copy(draft = ContactDraft(phones = listOf(phone)), accounts = accounts, loading = false) }
+            val given = if (prefilledNumber.isBlank()) emptyList() else listOf(LabeledValue(prefilledNumber, LabelTypes.MOBILE))
+            val draft = prefill.applyTo(ContactDraft(phones = given)).ensureOnePhone()
+            _state.update { it.copy(draft = draft, accounts = accounts, loading = false) }
         } else {
             val stored = contacts.getContact(lookupKey)?.toDraft()
             _state.update {
                 if (stored == null) {
                     it.copy(loading = false, missing = true)
                 } else {
-                    it.copy(draft = stored.ensureOnePhone(), original = stored, accounts = accounts, loading = false, isNew = false)
+                    it.copy(draft = prefill.applyTo(stored).ensureOnePhone(), original = stored, accounts = accounts, loading = false, isNew = false)
                 }
             }
         }
@@ -103,9 +106,13 @@ class ContactEditViewModel @Inject constructor(savedState: SavedStateHandle, pri
             is DraftValidation.Valid -> {
                 _state.update { it.copy(saving = true, saveFailed = false) }
                 viewModelScope.launch {
-                    val ok = if (current.isNew) contacts.createContact(result.draft) != null else contacts.updateContact(current.original, result.draft)
-                    _state.update { it.copy(saving = false, saveFailed = !ok) }
-                    if (ok) _saved.send(Unit)
+                    val key = if (current.isNew) {
+                        contacts.createContact(result.draft)
+                    } else {
+                        lookupKey.takeIf { contacts.updateContact(current.original, result.draft) }
+                    }
+                    _state.update { it.copy(saving = false, saveFailed = key == null) }
+                    if (key != null) _saved.send(key)
                 }
             }
         }
@@ -114,5 +121,6 @@ class ContactEditViewModel @Inject constructor(savedState: SavedStateHandle, pri
     companion object {
         const val ARG_LOOKUP_KEY = "lookupKey"
         const val ARG_NUMBER = "number"
+        const val ARG_PREFILL = "prefill"
     }
 }

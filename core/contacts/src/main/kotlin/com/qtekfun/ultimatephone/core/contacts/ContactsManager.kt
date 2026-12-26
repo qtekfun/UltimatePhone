@@ -1,5 +1,6 @@
 package com.qtekfun.ultimatephone.core.contacts
 
+import android.net.Uri
 import kotlinx.coroutines.flow.Flow
 
 /** The contacts repository plus detail, writing and account listing. Writes need WRITE_CONTACTS; failures return null/false. */
@@ -9,6 +10,12 @@ interface ContactsManager :
     ContactDuplicates,
     ContactVCards {
     suspend fun getContact(lookupKey: String): ContactDetail?
+
+    /** The lookup key of the contact that [uri] points to (a contact, lookup or raw contact address given by another app), or null. */
+    suspend fun lookupKeyOf(uri: Uri): String?
+
+    /** The lookup key of a contact with this e-mail address, or null. */
+    suspend fun lookupByEmail(address: String): String?
 
     /** Emits the contact now and again whenever it changes; emits null when it no longer exists. */
     fun observeContact(lookupKey: String): Flow<ContactDetail?>

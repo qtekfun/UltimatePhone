@@ -50,6 +50,10 @@ fun NavGraphBuilder.contactsGraph(navController: NavController, onDial: (String)
                 navArgument(ContactEditViewModel.ARG_NUMBER) {
                     type = NavType.StringType
                     defaultValue = ""
+                },
+                navArgument(ContactEditViewModel.ARG_PREFILL) {
+                    type = NavType.StringType
+                    defaultValue = ""
                 }
             )
         ) {

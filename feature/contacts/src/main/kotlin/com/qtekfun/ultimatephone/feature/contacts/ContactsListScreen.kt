@@ -277,7 +277,7 @@ private fun runPositions(rows: List<ListRow>): List<Pair<Int, Int>> {
 }
 
 @Composable
-private fun ContactRows(content: ContactListContent, showIndex: Boolean, selection: Set<String>, onOpenContact: (String) -> Unit, onSelect: (String) -> Unit) {
+internal fun ContactRows(content: ContactListContent, showIndex: Boolean, selection: Set<String>, onOpenContact: (String) -> Unit, onSelect: (String) -> Unit) {
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val withIndex = showIndex && content.indexLetters.size > 1

@@ -1,0 +1,1 @@
+Al editar un contacto se conserva todo lo que el editor no muestra: cargo, nombre fonético, dirección, web, apodo, otras fechas y qué número es el predeterminado. Antes, parte de eso se perdía al guardar.

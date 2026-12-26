@@ -1,0 +1,1 @@
+Editing a contact keeps everything the editor does not show: job title, phonetic name, address, website, nickname, other dates and which number is the default. Before, some of it was lost when saving.

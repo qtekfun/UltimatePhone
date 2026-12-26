@@ -68,9 +68,14 @@ class ContactRequestsTest {
             mapOf("mimetype" to "vnd.android.cursor.item/phone_v2", "data1" to "600111222", "data2" to 0, "data3" to "Boat"),
             mapOf("mimetype" to "vnd.android.cursor.item/email_v2", "data1" to "ana@example.org", "data2" to "2"),
             mapOf("mimetype" to "vnd.android.cursor.item/phone_v2", "data1" to " "),
-            mapOf("mimetype" to "vnd.android.cursor.item/website", "data1" to "example.org")
+            mapOf("mimetype" to "vnd.android.cursor.item/website", "data1" to "example.org"),
+            mapOf("mimetype" to "vnd.android.cursor.item/im", "data1" to "ana")
         )
-        val expected = ContactPrefill(phones = listOf(PrefillValue("600111222", 0, "Boat")), emails = listOf(PrefillValue("ana@example.org", 2)))
+        val expected = ContactPrefill(
+            phones = listOf(PrefillValue("600111222", 0, "Boat")),
+            emails = listOf(PrefillValue("ana@example.org", 2)),
+            websites = listOf(PrefillValue("example.org"))
+        )
         assertEquals(ContactRequest.AddTo(expected), request("android.intent.action.INSERT_OR_EDIT", null, null, "data" to rows))
     }
 

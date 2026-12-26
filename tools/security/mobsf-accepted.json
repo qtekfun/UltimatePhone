@@ -1,0 +1,17 @@
+{
+  "high": {
+    "certificate: Application signed with debug certificate": "CI has no signing key, so this build uses the debug one; the release workflow signs with the real key."
+  },
+  "permission": {
+    "android.permission.ANSWER_PHONE_CALLS": "Answers calls: it is the phone app.",
+    "android.permission.CALL_PHONE": "Makes calls: it is the phone app.",
+    "android.permission.POST_NOTIFICATIONS": "Incoming and missed calls.",
+    "android.permission.READ_CALL_LOG": "The list of recent calls.",
+    "android.permission.WRITE_CALL_LOG": "Deletes entries of that list when the user asks.",
+    "android.permission.READ_CONTACTS": "Names of who calls; it is also the contacts app.",
+    "android.permission.WRITE_CONTACTS": "Creates and edits contacts.",
+    "android.permission.READ_PHONE_NUMBERS": "Tells apart the lines of two SIMs.",
+    "android.permission.READ_PHONE_STATE": "State of the call and of the SIMs.",
+    "android.permission.RECORD_AUDIO": "Call recording, off unless the user turns it on."
+  }
+}

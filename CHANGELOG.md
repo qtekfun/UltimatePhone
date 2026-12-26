@@ -3,6 +3,10 @@
 All notable changes to UltimatePhone. Versions follow [SemVer](https://semver.org/); the
 same text is kept under `fastlane/metadata/android/*/changelogs` for F-Droid.
 
+## [0.1.6]
+
+- The icon on the home screen now says Phone. The app keeps its full name, UltimatePhone, in the system settings and inside the app.
+
 ## [0.1.5]
 
 - Dual SIM: with two SIMs and no default SIM for calls, the call screen now asks which SIM to use (with "Remember for this number") instead of getting stuck. History, call details and contacts now follow the same SIM choice as the keypad: the SIM remembered for the number, then the SIM of the last call with it, then the default.

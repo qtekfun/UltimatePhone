@@ -1,0 +1,1 @@
+The icon on the home screen now says Phone. The app keeps its full name, UltimatePhone, in the system settings and inside the app.

@@ -10,7 +10,6 @@
     <string name="contacts_permission_rationale">Permite el acceso a tus contactos para verlos, buscarlos y editarlos.</string>
     <string name="contacts_permission_button">Permitir acceso</string>
 
-    <string name="contact_back">Atrás</string>
     <string name="contact_call">Llamar a %1$s</string>
     <string name="contact_email_to">Enviar un correo a %1$s</string>
     <string name="contact_star">Añadir a favoritos</string>
@@ -34,7 +33,6 @@
 
     <string name="edit_title_new">Nuevo contacto</string>
     <string name="edit_title_edit">Editar contacto</string>
-    <string name="edit_close">Cerrar sin guardar</string>
     <string name="edit_save">Guardar</string>
     <string name="edit_name">Nombre</string>
     <string name="edit_organization">Organización</string>
@@ -59,4 +57,18 @@
     <string name="label_work">Trabajo</string>
     <string name="label_main">Principal</string>
     <string name="label_other">Otro</string>
+    <string name="design2_contacts_empty_title">Aún no hay contactos</string>
+    <string name="design2_contacts_noresult_title">No se ha encontrado nada</string>
+    <string name="design2_contact_missing_body">Puede que se haya eliminado o unido a otro contacto.</string>
+    <string name="design2_groups_empty_title">Sin grupos</string>
+    <string name="design2_dup_empty_body">Tus contactos no tienen personas repetidas.</string>
+    <string name="design2_import_idle_body">Elige un archivo vCard (.vcf) para añadir sus contactos a este teléfono.</string>
+    <string name="design2_import_failed_body">Prueba con otro archivo.</string>
+    <string name="contacts_pick_title">Elige un contacto</string>
+    <string name="contacts_pick_phone_title">Elige un número</string>
+    <string name="contacts_pick_email_title">Elige un correo</string>
+    <string name="contacts_pick_no_phone">Este contacto no tiene teléfono</string>
+    <string name="contacts_pick_no_email">Este contacto no tiene correo</string>
+    <string name="contacts_pick_new">Crear contacto nuevo</string>
+    <string name="contacts_add_to_title">Añadir a un contacto</string>
 </resources>

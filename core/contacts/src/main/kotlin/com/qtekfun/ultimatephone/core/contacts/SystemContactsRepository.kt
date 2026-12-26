@@ -207,6 +207,25 @@ class SystemContactsRepository private constructor(
 
     override suspend fun getContact(lookupKey: String): ContactDetail? = if (canRead()) withContext(ioDispatcher) { loadContact(lookupKey) } else null
 
+    override suspend fun lookupKeyOf(uri: Uri): String? {
+        if (!canRead() || uri.authority != ContactsContract.AUTHORITY) return null
+        return withContext(ioDispatcher) {
+            guarded("resolve") {
+                val isRaw = uri.pathSegments.firstOrNull() == RawContacts.CONTENT_URI.lastPathSegment
+                val lookup = if (isRaw) RawContacts.getContactLookupUri(resolver, uri) else Contacts.getLookupUri(resolver, uri)
+                lookup?.let { firstText(it, Contacts.LOOKUP_KEY) }
+            }
+        }
+    }
+
+    override suspend fun lookupByEmail(address: String): String? {
+        if (!canRead() || address.isBlank()) return null
+        return withContext(ioDispatcher) { firstText(Uri.withAppendedPath(Email.CONTENT_LOOKUP_URI, Uri.encode(address)), Email.LOOKUP_KEY) }
+    }
+
+    private fun firstText(uri: Uri, column: String): String? =
+        query(uri, arrayOf(column), null, null, null) { c -> if (c.moveToFirst()) c.getString(0) else null }
+
     override fun observeContact(lookupKey: String): Flow<ContactDetail?> = reloading(Contacts.CONTENT_URI) { if (canRead()) loadContact(lookupKey) else null }
 
     private fun contactUri(lookupKey: String): Uri? = try {

@@ -26,6 +26,7 @@ core/datapacks/      Manifiesto, descarga, verificación, instalación de paquet
 core/sync/           WebDAV, fusión, cola offline, cifrado de credenciales
 core/settings/       Ajustes, exportación/importación cifrada
 core/recording/      Grabación de llamadas (según spike)
+feature/contacts/    Pantallas de contactos: app de contactos y pestaña del teléfono
 core/designsystem/   Tema M3 Expressive, componentes
 core/phonenumber/    Normalización E.164 con libphonenumber
 ```

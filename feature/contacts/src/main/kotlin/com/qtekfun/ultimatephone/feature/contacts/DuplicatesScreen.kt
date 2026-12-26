@@ -49,7 +49,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.qtekfun.ultimatephone.R
 import com.qtekfun.ultimatephone.core.contacts.DuplicateCluster
 import com.qtekfun.ultimatephone.core.contacts.DuplicateConfidence
 import com.qtekfun.ultimatephone.core.contacts.DuplicateReason

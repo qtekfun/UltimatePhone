@@ -7,4 +7,8 @@
     <string name="nav_recents">Recents</string>
     <string name="nav_contacts">Contacts</string>
     <string name="nav_settings">Settings</string>
+    <!-- The name under the second icon, the one that opens the contacts. -->
+    <string name="contacts_launcher_name" translatable="false">Contacts</string>
+    <string name="settings_contacts_icon_title">Contacts icon on the home screen</string>
+    <string name="settings_contacts_icon_summary">Opens Contacts as an app of its own. The Contacts tab stays here either way.</string>
 </resources>

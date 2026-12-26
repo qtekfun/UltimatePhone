@@ -1,0 +1,3 @@
+- Contactos tiene ahora su propio icono y su propia ventana. La pestaña Contactos del teléfono sigue, y el icono se puede ocultar en Ajustes.
+- Otras apps pueden usarla como app de contactos: ver, crear, editar o elegir un contacto, o abrir un archivo de contactos (.vcf). Android pregunta la primera vez qué app usar.
+- Icono nuevo para el teléfono; el anterior es ahora el de Contactos.

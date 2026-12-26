@@ -56,7 +56,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.qtekfun.ultimatephone.R
 import com.qtekfun.ultimatephone.core.contacts.ContactAccount
 import com.qtekfun.ultimatephone.core.contacts.ContactDate
 import com.qtekfun.ultimatephone.core.contacts.DraftError
@@ -73,21 +72,21 @@ import java.time.LocalDate
 import java.time.ZoneOffset
 
 @Composable
-fun ContactEditScreen(onClose: () -> Unit) {
+fun ContactEditScreen(onClose: () -> Unit, onSaved: (String) -> Unit = { onClose() }) {
     PermissionGate(
         permissions = listOf(Manifest.permission.READ_CONTACTS, Manifest.permission.WRITE_CONTACTS),
         rationale = stringResource(R.string.contacts_permission_rationale),
         buttonLabel = stringResource(R.string.contacts_permission_button)
     ) {
-        ContactEditContentScreen(onClose)
+        ContactEditContentScreen(onClose, onSaved)
     }
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun ContactEditContentScreen(onClose: () -> Unit, viewModel: ContactEditViewModel = hiltViewModel()) {
+private fun ContactEditContentScreen(onClose: () -> Unit, onSaved: (String) -> Unit, viewModel: ContactEditViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    LaunchedEffect(viewModel) { viewModel.saved.collect { onClose() } }
+    LaunchedEffect(viewModel) { viewModel.saved.collect { onSaved(it) } }
 
     ScreenScaffold(
         title = stringResource(if (state.isNew) R.string.edit_title_new else R.string.edit_title_edit),

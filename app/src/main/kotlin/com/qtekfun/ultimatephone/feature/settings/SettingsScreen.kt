@@ -14,6 +14,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.CloudDownload
+import androidx.compose.material.icons.filled.Contacts
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Info
@@ -200,6 +201,13 @@ private fun AppearanceGroup(state: SettingsUiState, viewModel: SettingsViewModel
             icon = Icons.Filled.ScreenRotation,
             checked = state.settings.lockPortrait,
             onCheckedChange = viewModel::setLockPortrait
+        )
+        SwitchRow(
+            title = stringResource(R.string.settings_contacts_icon_title),
+            summary = stringResource(R.string.settings_contacts_icon_summary),
+            icon = Icons.Filled.Contacts,
+            checked = state.contactsIconShown,
+            onCheckedChange = viewModel::setContactsIconShown
         )
     }
 }

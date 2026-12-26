@@ -5,4 +5,6 @@
     <string name="nav_recents">Recientes</string>
     <string name="nav_contacts">Contactos</string>
     <string name="nav_settings">Ajustes</string>
+    <string name="settings_contacts_icon_title">Icono de Contactos en la pantalla de inicio</string>
+    <string name="settings_contacts_icon_summary">Abre Contactos como una app aparte. La pestaña Contactos sigue aquí en cualquier caso.</string>
 </resources>

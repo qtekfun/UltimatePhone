@@ -72,7 +72,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.qtekfun.ultimatephone.R
 import com.qtekfun.ultimatephone.core.contacts.ContactGroup
 import com.qtekfun.ultimatephone.core.designsystem.ChoiceChip
 import com.qtekfun.ultimatephone.core.designsystem.EmptyState
@@ -278,7 +277,7 @@ private fun runPositions(rows: List<ListRow>): List<Pair<Int, Int>> {
 }
 
 @Composable
-private fun ContactRows(content: ContactListContent, showIndex: Boolean, selection: Set<String>, onOpenContact: (String) -> Unit, onSelect: (String) -> Unit) {
+internal fun ContactRows(content: ContactListContent, showIndex: Boolean, selection: Set<String>, onOpenContact: (String) -> Unit, onSelect: (String) -> Unit) {
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val withIndex = showIndex && content.indexLetters.size > 1

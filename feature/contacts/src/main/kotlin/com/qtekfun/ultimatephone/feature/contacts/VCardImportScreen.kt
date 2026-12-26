@@ -1,6 +1,7 @@
 package com.qtekfun.ultimatephone.feature.contacts
 
 import android.Manifest
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -34,7 +35,6 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.qtekfun.ultimatephone.R
 import com.qtekfun.ultimatephone.core.designsystem.BannerKind
 import com.qtekfun.ultimatephone.core.designsystem.EmptyState
 import com.qtekfun.ultimatephone.core.designsystem.InfoBanner
@@ -47,30 +47,30 @@ import com.qtekfun.ultimatephone.core.designsystem.SwitchRow
 import com.qtekfun.ultimatephone.core.designsystem.UiAction
 
 @Composable
-fun VCardImportScreen(onClose: () -> Unit) {
+fun VCardImportScreen(onClose: () -> Unit, file: Uri? = null) {
     PermissionGate(
         permissions = listOf(Manifest.permission.READ_CONTACTS, Manifest.permission.WRITE_CONTACTS),
         rationale = stringResource(R.string.contacts_permission_rationale),
         buttonLabel = stringResource(R.string.contacts_permission_button),
         icon = Icons.Filled.UploadFile
     ) {
-        VCardImportContentScreen(onClose)
+        VCardImportContentScreen(onClose, file)
     }
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun VCardImportContentScreen(onClose: () -> Unit, viewModel: VCardImportViewModel = hiltViewModel()) {
+private fun VCardImportContentScreen(onClose: () -> Unit, file: Uri?, viewModel: VCardImportViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) viewModel.load(uri)
     }
     val pick = UiAction(stringResource(R.string.contactsadv_import_pick)) { picker.launch(VCARD_PICKER_TYPES) }
-    // Open the file picker straight away the first time; the buttons below reopen it.
+    // Read the file another app gave, or open the picker straight away the first time; the buttons below reopen it.
     LaunchedEffect(Unit) {
         if (!viewModel.pickerOpened) {
             viewModel.pickerOpened = true
-            picker.launch(VCARD_PICKER_TYPES)
+            if (file != null) viewModel.load(file) else picker.launch(VCARD_PICKER_TYPES)
         }
     }
 

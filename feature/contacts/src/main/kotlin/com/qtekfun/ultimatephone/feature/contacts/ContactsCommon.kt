@@ -10,7 +10,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
-import com.qtekfun.ultimatephone.R
 import com.qtekfun.ultimatephone.core.contacts.ContactAccount
 import com.qtekfun.ultimatephone.core.contacts.ContactDate
 import com.qtekfun.ultimatephone.core.contacts.LabelTypes

@@ -144,6 +144,7 @@ dependencies {
     implementation(project(":core:sync"))
     implementation(project(":core:settings"))
     implementation(project(":core:recording"))
+    implementation(project(":feature:contacts"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

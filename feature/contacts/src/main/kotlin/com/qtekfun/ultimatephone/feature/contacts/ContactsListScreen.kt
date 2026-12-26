@@ -72,7 +72,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.qtekfun.ultimatephone.R
 import com.qtekfun.ultimatephone.core.contacts.ContactGroup
 import com.qtekfun.ultimatephone.core.designsystem.ChoiceChip
 import com.qtekfun.ultimatephone.core.designsystem.EmptyState

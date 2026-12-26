@@ -153,7 +153,7 @@ private fun MainContent(initialDialNumber: String?, whyFlaggedNumber: String?, o
         ) {
             dialerGraph(navController, requestPhoneRole)
             recentsGraph(navController)
-            contactsGraph(navController)
+            contactsGraph(navController, onDial = { navController.openDialer(it) })
             settingsGraph(navController, requestPhoneRole)
             composable(ONBOARDING_ROUTE) { OnboardingRoute(onFinished = { navController.popBackStack() }) }
         }

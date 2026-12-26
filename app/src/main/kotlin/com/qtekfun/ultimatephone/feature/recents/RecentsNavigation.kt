@@ -6,11 +6,11 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.navigation
 import androidx.navigation.navArgument
+import com.qtekfun.ultimatephone.feature.contacts.contactDetailRoute
+import com.qtekfun.ultimatephone.feature.contacts.contactEditRoute
 import com.qtekfun.ultimatephone.feature.spam.spamWhyRoute
 import com.qtekfun.ultimatephone.navigation.CALL_DETAIL_ROUTE
 import com.qtekfun.ultimatephone.navigation.callDetailRoute
-import com.qtekfun.ultimatephone.navigation.contactDetailRoute
-import com.qtekfun.ultimatephone.navigation.contactEditRoute
 
 private const val LIST_ROUTE = "recents/list"
 

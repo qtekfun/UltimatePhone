@@ -56,7 +56,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.qtekfun.ultimatephone.R
 import com.qtekfun.ultimatephone.core.contacts.ContactAccount
 import com.qtekfun.ultimatephone.core.contacts.ContactDate
 import com.qtekfun.ultimatephone.core.contacts.DraftError

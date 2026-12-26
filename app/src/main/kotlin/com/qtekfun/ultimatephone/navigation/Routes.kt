@@ -31,16 +31,6 @@ fun NavController.openDialer(number: String?) {
     }
 }
 
-/** Contact screens (owned by the contacts feature). Arguments are URL-encoded by the helpers below. */
-const val CONTACT_DETAIL_ROUTE = "contacts/detail/{lookupKey}"
-const val CONTACT_EDIT_ROUTE = "contacts/edit?lookupKey={lookupKey}&number={number}"
-
-fun contactDetailRoute(lookupKey: String): String = "contacts/detail/${android.net.Uri.encode(lookupKey)}"
-
-/** Edit [lookupKey], or create a new contact (optionally with [number] already filled in) when it is null. */
-fun contactEditRoute(lookupKey: String? = null, number: String? = null): String =
-    "contacts/edit?lookupKey=${android.net.Uri.encode(lookupKey.orEmpty())}&number=${android.net.Uri.encode(number.orEmpty())}"
-
 /** Call history detail for one number (owned by the recents feature). */
 const val CALL_DETAIL_ROUTE = "recents/detail/{number}"
 

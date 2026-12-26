@@ -34,7 +34,6 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.qtekfun.ultimatephone.R
 import com.qtekfun.ultimatephone.core.designsystem.BannerKind
 import com.qtekfun.ultimatephone.core.designsystem.EmptyState
 import com.qtekfun.ultimatephone.core.designsystem.InfoBanner

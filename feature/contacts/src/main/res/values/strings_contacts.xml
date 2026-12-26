@@ -10,7 +10,6 @@
     <string name="contacts_permission_rationale">Allow access to your contacts to see, search and edit them.</string>
     <string name="contacts_permission_button">Allow access</string>
 
-    <string name="contact_back">Back</string>
     <string name="contact_call">Call %1$s</string>
     <string name="contact_email_to">Send an email to %1$s</string>
     <string name="contact_star">Add to favorites</string>
@@ -34,7 +33,6 @@
 
     <string name="edit_title_new">New contact</string>
     <string name="edit_title_edit">Edit contact</string>
-    <string name="edit_close">Close without saving</string>
     <string name="edit_save">Save</string>
     <string name="edit_name">Name</string>
     <string name="edit_organization">Organization</string>
@@ -59,4 +57,11 @@
     <string name="label_work">Work</string>
     <string name="label_main">Main</string>
     <string name="label_other">Other</string>
+    <string name="design2_contacts_empty_title">No contacts yet</string>
+    <string name="design2_contacts_noresult_title">Nothing found</string>
+    <string name="design2_contact_missing_body">It may have been deleted or merged into another contact.</string>
+    <string name="design2_groups_empty_title">No groups</string>
+    <string name="design2_dup_empty_body">Your contacts have no repeated people.</string>
+    <string name="design2_import_idle_body">Choose a vCard (.vcf) file to add the contacts in it to this phone.</string>
+    <string name="design2_import_failed_body">Try another file.</string>
 </resources>

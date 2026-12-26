@@ -6,20 +6,18 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.navigation
 import androidx.navigation.navArgument
-import com.qtekfun.ultimatephone.navigation.CONTACT_DETAIL_ROUTE
-import com.qtekfun.ultimatephone.navigation.CONTACT_EDIT_ROUTE
-import com.qtekfun.ultimatephone.navigation.contactDetailRoute
-import com.qtekfun.ultimatephone.navigation.contactEditRoute
-import com.qtekfun.ultimatephone.navigation.openDialer
 
 private const val LIST_ROUTE = "contacts/list"
 private const val GROUPS_ROUTE = "contacts/groups"
 private const val DUPLICATES_ROUTE = "contacts/duplicates"
 private const val IMPORT_ROUTE = "contacts/import"
 
-/** Contacts graph (route "contacts"): list, detail, create/edit, groups, duplicates and vCard import. */
-fun NavGraphBuilder.contactsGraph(navController: NavController) {
-    navigation(startDestination = LIST_ROUTE, route = "contacts") {
+/**
+ * Contacts graph: list, detail, create/edit, groups, duplicates and vCard import. [onDial] opens the keypad with a number, for
+ * when a call cannot be placed directly.
+ */
+fun NavGraphBuilder.contactsGraph(navController: NavController, onDial: (String) -> Unit) {
+    navigation(startDestination = LIST_ROUTE, route = CONTACTS_ROUTE) {
         composable(LIST_ROUTE) {
             ContactsListScreen(
                 onOpenContact = { navController.navigate(contactDetailRoute(it)) },
@@ -39,7 +37,7 @@ fun NavGraphBuilder.contactsGraph(navController: NavController) {
             ContactDetailScreen(
                 onBack = { navController.popBackStack() },
                 onEdit = { navController.navigate(contactEditRoute(lookupKey = it)) },
-                onDialFallback = { navController.openDialer(it) }
+                onDialFallback = onDial
             )
         }
         composable(

@@ -1,32 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Handset and shield shapes from Material Symbols (Apache-2.0). Centred inside the 66dp adaptive-icon safe zone. -->
+<!-- A contact card with a handset cut out, over another card. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <group
-        android:scaleX="3.4"
-        android:scaleY="3.4"
-        android:translateX="15"
-        android:translateY="12.5">
-        <path
-            android:fillColor="#FFFFFF"
-            android:pathData="M6.62,10.79c1.44,2.83 3.76,5.14 6.59,6.59l2.2,-2.2c0.27,-0.27 0.67,-0.36 1.02,-0.24 1.12,0.37 2.33,0.57 3.57,0.57 0.55,0 1,0.45 1,1V20c0,0.55 -0.45,1 -1,1 -9.39,0 -17,-7.61 -17,-17 0,-0.55 0.45,-1 1,-1h3.5c0.55,0 1,0.45 1,1 0,1.25 0.2,2.45 0.57,3.57 0.11,0.35 0.03,0.74 -0.25,1.02l-2.2,2.2z" />
-    </group>
-    <group
-        android:scaleX="1.75"
-        android:scaleY="1.75"
-        android:translateX="44"
-        android:translateY="43.5">
-        <path
-            android:fillColor="#69F0AE"
-            android:pathData="M12,1L3,5v6c0,5.55 3.84,10.74 9,12 5.16,-1.26 9,-6.45 9,-12V5l-9,-4z"
-            android:strokeColor="#0B3D3A"
-            android:strokeLineJoin="round"
-            android:strokeWidth="1.5" />
-        <path
-            android:fillColor="#0B3D3A"
-            android:pathData="M10,17l-4,-4 1.41,-1.41L10,14.17l6.59,-6.59L18,9l-8,8z" />
-    </group>
+    <path
+        android:fillColor="#FF8FE8B0"
+        android:fillType="evenOdd"
+        android:pathData="M73.5,34.13L74.36,34.34C78.65,35.41 81.26,39.75 80.19,44.04L76.5,58.81L74.7,38.14Q74.5,35.92 73.5,34.13ZM50.1,28.29L55.91,29.74L42,30.96C43.9,28.66 47.02,27.52 50.1,28.29ZM67.24,78.94C66.36,79.18 65.42,79.27 64.47,79.18L67.24,78.94Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M38.14,33.3L64.04,31.04C68.44,30.65 72.32,33.91 72.7,38.31L75.32,68.2C75.7,72.6 72.45,76.48 68.05,76.86L42.15,79.13C37.74,79.51 33.86,76.26 33.48,71.86L30.86,41.97C30.48,37.57 33.73,33.69 38.14,33.3ZM41.51,43.65C40.24,44.08 39.44,45.34 39.6,46.68C40.7,58.91 51.48,67.95 63.71,66.91C65.05,66.83 66.16,65.83 66.36,64.5L66.87,61.04C67.02,59.9 66.28,58.83 65.16,58.57L60.71,57.47C59.85,57.26 58.95,57.59 58.41,58.29L56.73,60.43C52.75,58.89 49.4,56.08 47.19,52.43L49.01,50.4C49.61,49.75 49.77,48.81 49.42,48L47.56,43.8C47.11,42.75 45.93,42.2 44.84,42.55Z" />
 </vector>

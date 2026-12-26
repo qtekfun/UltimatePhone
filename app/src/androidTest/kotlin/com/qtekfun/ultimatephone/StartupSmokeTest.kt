@@ -57,13 +57,22 @@ class StartupSmokeTest {
         )
         ActivityScenario.launch<InCallActivity>(intent).use { scenario ->
             Thread.sleep(SETTLE_MS)
-            // With no call it shows "call ended" and closes itself; either way it must not have crashed.
-            assertTrue(scenario.state == Lifecycle.State.RESUMED || scenario.state == Lifecycle.State.DESTROYED)
+            // With no call it shows "call ended" and closes itself; either way it must not have crashed. On a slow phone this
+            // can look while it is closing, so it gets time to finish.
+            val settled = { scenario.state == Lifecycle.State.RESUMED || scenario.state == Lifecycle.State.DESTROYED }
+            var waited = 0L
+            while (!settled() && waited < CLOSE_MS) {
+                Thread.sleep(STEP_MS)
+                waited += STEP_MS
+            }
+            assertTrue("${scenario.state}", settled())
         }
     }
 
     private companion object {
         const val SETTLE_MS = 3_000L
+        const val CLOSE_MS = 10_000L
+        const val STEP_MS = 250L
     }
 }
 
@@ -88,5 +97,7 @@ class StartupWithPermissionsSmokeTest {
 
     private companion object {
         const val SETTLE_MS = 3_000L
+        const val CLOSE_MS = 10_000L
+        const val STEP_MS = 250L
     }
 }

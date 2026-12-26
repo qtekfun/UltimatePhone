@@ -5,27 +5,27 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.ToggleButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,7 +33,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
@@ -54,8 +56,9 @@ fun SectionHeader(text: String, modifier: Modifier = Modifier) {
 
 /**
  * A rounded tonal container (24 dp) that holds related rows: [SettingsRow], [SwitchRow], [RadioRow], [SegmentedChoice] or any
- * custom row. Groups are separated by space, not by divider lines. Give it side margins with `Modifier.padding(horizontal =
- * Spacing.Medium)` or by putting it in a column that has them.
+ * custom row. Every row stands on a card of its own with a hairline gap; loose texts, fields and buttons share
+ * one. Groups are separated by space, not by divider lines. Give it side margins with
+ * `Modifier.padding(horizontal = Spacing.Medium)` or by putting it in a column that has them.
  *
  * ```
  * SettingsGroup(title = "Appearance", modifier = Modifier.padding(horizontal = Spacing.Medium)) {
@@ -66,20 +69,20 @@ fun SectionHeader(text: String, modifier: Modifier = Modifier) {
  * @param title optional [SectionHeader] drawn above the container.
  */
 @Composable
-fun SettingsGroup(modifier: Modifier = Modifier, title: String? = null, content: @Composable ColumnScope.() -> Unit) {
+fun SettingsGroup(modifier: Modifier = Modifier, title: String? = null, content: @Composable () -> Unit) {
     Column(modifier = modifier.fillMaxWidth()) {
         if (title != null) SectionHeader(title)
-        Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.padding(vertical = Spacing.XSmall), content = content)
-        }
+        SegmentedColumn(content = content)
     }
 }
 
-/** The 40 dp tonal circle with an icon that leads a row. Decorative: the row's title says what it is. */
+private val TileShape = RoundedCornerShape(14.dp)
+
+/** The 40 dp tonal tile with an icon that leads a row. Decorative: the row's title says what it is. */
 @Composable
 private fun LeadingIcon(icon: ImageVector) {
     Box(
-        modifier = Modifier.size(40.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer),
+        modifier = Modifier.size(40.dp).clip(TileShape).background(MaterialTheme.colorScheme.secondaryContainer),
         contentAlignment = Alignment.Center
     ) {
         Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.size(24.dp))
@@ -100,7 +103,7 @@ private fun RowText(title: String, summary: String?, modifier: Modifier) {
 private val RowPadding = Modifier.padding(horizontal = Spacing.Medium, vertical = Spacing.Small)
 
 /**
- * A row of a [SettingsGroup]: optional leading icon in a tonal circle, a title, an optional summary and an optional trailing
+ * A row of a [SettingsGroup]: optional leading icon in a tonal tile, a title, an optional summary and an optional trailing
  * element.
  *
  * With [onClick] it is one TalkBack button of at least 56 dp (the whole row is the target, children are merged); without it,
@@ -121,7 +124,7 @@ fun SettingsRow(
     onClickLabel: String? = null,
     trailing: (@Composable () -> Unit)? = null
 ) {
-    val base = modifier.fillMaxWidth().heightIn(min = Spacing.RowHeight)
+    val base = modifier.segment().fillMaxWidth().heightIn(min = Spacing.RowHeight)
     val interaction = if (onClick != null) {
         base.clickable(enabled = enabled, role = Role.Button, onClickLabel = onClickLabel, onClick = onClick)
     } else {
@@ -160,7 +163,7 @@ fun SwitchRow(
     enabled: Boolean = true
 ) {
     Row(
-        modifier = modifier.fillMaxWidth().heightIn(min = Spacing.RowHeight)
+        modifier = modifier.segment().fillMaxWidth().heightIn(min = Spacing.RowHeight)
             .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
             .then(RowPadding),
         verticalAlignment = Alignment.CenterVertically,
@@ -187,7 +190,7 @@ private val SwitchIconSize = 16.dp
 @Composable
 fun RadioRow(title: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, summary: String? = null, enabled: Boolean = true) {
     Row(
-        modifier = modifier.fillMaxWidth().heightIn(min = Spacing.RowHeight)
+        modifier = modifier.segment().fillMaxWidth().heightIn(min = Spacing.RowHeight)
             .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
             .then(RowPadding),
         verticalAlignment = Alignment.CenterVertically,
@@ -199,13 +202,14 @@ fun RadioRow(title: String, selected: Boolean, onClick: () -> Unit, modifier: Mo
 }
 
 /**
- * Pick one of a few options (2 to 4) in a segmented control. Each segment is a radio button for TalkBack ("selected" /
- * "not selected") and at least 48 dp high; the selected one shows a check mark. For more options use [RadioRow]s.
+ * Pick one of a few options (2 to 4) in a group of connected buttons. Each one is a radio button for TalkBack ("selected" /
+ * "not selected") and at least 48 dp high; the selected one is a filled pill among rounded squares. For more options use [RadioRow]s.
  *
  * ```
  * SegmentedChoice(options = ThemeMode.entries, selected = mode, onSelected = onMode, label = { stringResource(it.label) })
  * ```
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun <T> SegmentedChoice(
     options: List<T>,
@@ -215,16 +219,22 @@ fun <T> SegmentedChoice(
     modifier: Modifier = Modifier,
     enabled: Boolean = true
 ) {
-    SingleChoiceSegmentedButtonRow(modifier = modifier.fillMaxWidth()) {
-        options.forEachIndexed { index, option ->
-            SegmentedButton(
-                selected = option == selected,
-                onClick = { onSelected(option) },
-                shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
+    Row(
+        modifier = modifier.fillMaxWidth().selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
+    ) {
+        options.forEach { option ->
+            ToggleButton(
+                checked = option == selected,
+                onCheckedChange = { onSelected(option) },
+                shapes = choiceShapes(),
+                colors = choiceColors(),
                 enabled = enabled,
-                modifier = Modifier.heightIn(min = Spacing.MinTarget),
-                label = { Text(label(option), maxLines = 2, overflow = TextOverflow.Ellipsis) }
-            )
+                contentPadding = PaddingValues(horizontal = Spacing.Small, vertical = Spacing.Small),
+                modifier = Modifier.weight(1f).heightIn(min = Spacing.MinTarget).semantics { role = Role.RadioButton }
+            ) {
+                Text(label(option), maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+            }
         }
     }
 }

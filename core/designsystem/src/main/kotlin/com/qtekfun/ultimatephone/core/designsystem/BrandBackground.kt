@@ -27,7 +27,7 @@ private const val GLOW_ALPHA = 0.14f
 private const val WASH_ALPHA = 0.55f
 
 /**
- * The call screen's backdrop: the surface colour with a soft teal wash fading in from the top and a faint mint glow behind
+ * The call screen's backdrop: the surface colour with a soft green wash fading in from the top and a faint mint glow behind
  * where the avatar sits. It is decorative and low contrast; text on it uses the normal `onSurface` colours (checked on the
  * strongest point of the wash). Fill the screen with it and put the content inside.
  */

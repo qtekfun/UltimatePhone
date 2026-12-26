@@ -1,0 +1,2 @@
+- New look, with Material 3 Expressive: the green of the icon through the whole app, avatars with a shape of their own for each person, button groups, rows on separate cards and springier screen changes.
+- On tablets and unfolded phones the tabs move to the side.

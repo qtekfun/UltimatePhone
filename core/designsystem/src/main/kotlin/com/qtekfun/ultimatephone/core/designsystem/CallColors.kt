@@ -15,17 +15,17 @@ import androidx.compose.ui.graphics.luminance
 data class CallColors(val answer: Color, val onAnswer: Color, val decline: Color, val onDecline: Color)
 
 private val LightCallColors = CallColors(
-    answer = Color(0xFF1B6E2E),
+    answer = Color(0xFF0C7A3E),
     onAnswer = Color(0xFFFFFFFF),
-    decline = Color(0xFFB3261E),
+    decline = Color(0xFFBA1A1A),
     onDecline = Color(0xFFFFFFFF)
 )
 
 private val DarkCallColors = CallColors(
-    answer = Color(0xFF5BC470),
-    onAnswer = Color(0xFF00210A),
-    decline = Color(0xFFF2706B),
-    onDecline = Color(0xFF410002)
+    answer = Color(0xFF82D99A),
+    onAnswer = Color(0xFF00391A),
+    decline = Color(0xFFFFB4AB),
+    onDecline = Color(0xFF690005)
 )
 
 /** The call colours for a light or a dark surface. */

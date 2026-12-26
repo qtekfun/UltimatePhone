@@ -57,7 +57,7 @@ private fun BannerKind.colors(): KindColors {
         BannerKind.Info -> KindColors(scheme.secondaryContainer, scheme.onSecondaryContainer, scheme.primary)
         BannerKind.Warning -> KindColors(status.warningContainer, status.onWarningContainer, status.warningAccent)
         BannerKind.Error -> KindColors(scheme.errorContainer, scheme.onErrorContainer, scheme.onErrorContainer)
-        BannerKind.Success -> KindColors(scheme.tertiaryContainer, scheme.onTertiaryContainer, scheme.onTertiaryContainer)
+        BannerKind.Success -> KindColors(scheme.primaryContainer, scheme.onPrimaryContainer, scheme.onPrimaryContainer)
     }
 }
 

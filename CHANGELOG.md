@@ -3,6 +3,12 @@
 All notable changes to UltimatePhone. Versions follow [SemVer](https://semver.org/); the
 same text is kept under `fastlane/metadata/android/*/changelogs` for F-Droid.
 
+## [0.3.0]
+
+- Contacts keep more: photo, nickname, job title, addresses, websites and other dates. The editor shows only what each contact uses and adds the rest with a tap.
+- A contact opens with a large photo and buttons to call, message, email or see the address on a map.
+- Favorites at the top of the list, a menu to add a contact, a group or a file, and several contacts deleted at once.
+
 ## [0.2.0]
 
 - New look, with Material 3 Expressive: the green of the icon through the whole app, avatars with a shape of their own for each person, button groups, rows on separate cards and springier screen changes.

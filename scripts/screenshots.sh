@@ -27,10 +27,10 @@ for LOCALE in en-US es-ES; do
   done
   # A fictional contact for the list and the call lookup (the emulator starts empty).
   adb shell content insert --uri content://com.android.contacts/raw_contacts --bind account_type:s: --bind account_name:s: || true
-  adb shell content insert --uri content://com.android.contacts/data --bind raw_contact_id:i:1 --bind mimetype:s:vnd.android.cursor.item/name --bind data1:s:"Ana García" || true
+  adb shell content insert --uri content://com.android.contacts/data --bind raw_contact_id:i:1 --bind mimetype:s:vnd.android.cursor.item/name --bind "data1:s:'Ana García'" || true
   adb shell content insert --uri content://com.android.contacts/data --bind raw_contact_id:i:1 --bind mimetype:s:vnd.android.cursor.item/phone_v2 --bind data1:s:+34612345678 || true
   adb shell content insert --uri content://com.android.contacts/data --bind raw_contact_id:i:1 --bind mimetype:s:vnd.android.cursor.item/email_v2 --bind data1:s:ana@example.org || true
-  adb shell content insert --uri content://com.android.contacts/data --bind raw_contact_id:i:1 --bind mimetype:s:vnd.android.cursor.item/postal-address_v2 --bind data1:s:"Calle Mayor 1, Madrid" || true
+  adb shell content insert --uri content://com.android.contacts/data --bind raw_contact_id:i:1 --bind mimetype:s:vnd.android.cursor.item/postal-address_v2 --bind "data1:s:'Calle Mayor 1, Madrid'" || true
   adb shell content update --uri content://com.android.contacts/contacts/1 --bind starred:i:1 || true
 
   adb shell am start -n "$PKG/com.qtekfun.ultimatephone.MainActivity" > /dev/null

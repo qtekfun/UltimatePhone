@@ -24,9 +24,12 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Edits a contact in the phone's real contacts provider: what the editor does not show must still be there afterwards. */
+/**
+ * Edits a contact in the phone's real contacts provider: what the editor does not show must still be there afterwards.
+ * Granted permissions stay for the rest of the run and classes run by name, so this one has to come after [StartupSmokeTest].
+ */
 @RunWith(AndroidJUnit4::class)
-class ContactEditKeepsDataTest {
+class StoredContactSurvivesEditTest {
     @get:Rule
     val permissions: GrantPermissionRule = GrantPermissionRule.grant(Manifest.permission.READ_CONTACTS, Manifest.permission.WRITE_CONTACTS)
 

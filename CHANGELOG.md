@@ -3,6 +3,10 @@
 All notable changes to UltimatePhone. Versions follow [SemVer](https://semver.org/); the
 same text is kept under `fastlane/metadata/android/*/changelogs` for F-Droid.
 
+## [0.1.8]
+
+- Editing a contact keeps everything the editor does not show: job title, phonetic name, address, website, nickname, other dates and which number is the default. Before, some of it was lost when saving.
+
 ## [0.1.7]
 
 - New app icon, in the style of the other apps of the suite.

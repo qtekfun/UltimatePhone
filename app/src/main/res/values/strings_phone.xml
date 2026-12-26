@@ -7,6 +7,8 @@
     <string name="dialer_clear">Clear number</string>
     <string name="dialer_paste">Paste number</string>
     <string name="dialer_key_plus">Enter plus sign</string>
+    <string name="dialer_sim_used">SIM for the next call: %1$s. Tap to change</string>
+    <string name="dialer_sim_none">Choose SIM</string>
     <string name="dialer_sim_slot">SIM %1$d</string>
     <string name="phone_role_banner_title">Make UltimatePhone your phone app</string>
     <string name="phone_role_banner_body">To receive and place calls with this app, choose it as your default phone app.</string>

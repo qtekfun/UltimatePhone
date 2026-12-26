@@ -3,6 +3,11 @@
 All notable changes to UltimatePhone. Versions follow [SemVer](https://semver.org/); the
 same text is kept under `fastlane/metadata/android/*/changelogs` for F-Droid.
 
+## [0.4.0]
+
+- New keypad: larger keys that change shape as you press them, a wide call button and, with two SIMs, a button beside it that shows and changes the SIM.
+- New call screen: larger picture, wide Decline and Answer buttons and bigger controls.
+
 ## [0.3.0]
 
 - Contacts keep more: photo, nickname, job title, addresses, websites and other dates. The editor shows only what each contact uses and adds the rest with a tap.

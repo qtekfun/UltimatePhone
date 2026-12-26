@@ -1,0 +1,2 @@
+- Teclado nuevo: teclas más grandes que cambian de forma al pulsarlas, botón de llamar ancho y, con dos SIM, un botón al lado que muestra y cambia la SIM.
+- Pantalla de llamada nueva: imagen más grande, botones anchos de Rechazar y Contestar y controles mayores.

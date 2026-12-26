@@ -72,8 +72,8 @@ private fun CallSample() {
             AvatarStyled(name = "Pizzeria", size = 56.dp, business = true, businessIcon = Icons.Filled.Contacts)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Large)) {
-            CallButton(CallButtonKind.Decline, "Decline", onClick = {})
-            CallButton(CallButtonKind.Answer, "Answer", onClick = {})
+            CallPillButton(CallButtonKind.Decline, "Decline", onClick = {}, height = 104.dp, stacked = true)
+            CallPillButton(CallButtonKind.Answer, "Answer", onClick = {}, height = 104.dp, stacked = true)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Medium)) {
             CallActionButton(Icons.Filled.Mic, "Mute", onClick = {}, checked = true, stateDescription = "On")

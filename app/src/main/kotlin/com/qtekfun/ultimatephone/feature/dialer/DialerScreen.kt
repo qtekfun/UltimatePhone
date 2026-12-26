@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -31,16 +32,16 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Backspace
+import androidx.compose.material.icons.filled.SimCard
 import androidx.compose.material.icons.filled.Voicemail
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -59,10 +60,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -80,13 +82,14 @@ import com.qtekfun.ultimatephone.core.designsystem.BannerKind
 import com.qtekfun.ultimatephone.core.designsystem.CallButtonKind
 import com.qtekfun.ultimatephone.core.designsystem.CallPillButton
 import com.qtekfun.ultimatephone.core.designsystem.InfoBanner
-import com.qtekfun.ultimatephone.core.designsystem.SegmentedChoice
 import com.qtekfun.ultimatephone.core.designsystem.Spacing
 import com.qtekfun.ultimatephone.core.designsystem.StatusChip
 import com.qtekfun.ultimatephone.core.designsystem.UiAction
 import com.qtekfun.ultimatephone.core.designsystem.motionEffectsSpec
 import com.qtekfun.ultimatephone.core.designsystem.pressScale
+import com.qtekfun.ultimatephone.core.designsystem.pressedShape
 import com.qtekfun.ultimatephone.core.designsystem.tabularFigures
+import com.qtekfun.ultimatephone.core.telecom.SimAccount
 import com.qtekfun.ultimatephone.data.BusinessCategories
 import com.qtekfun.ultimatephone.data.BusinessHit
 import com.qtekfun.ultimatephone.feature.data.businessCategoryLabel
@@ -147,30 +150,29 @@ fun DialerScreen(initialNumber: String?, onRequestPhoneRole: () -> Unit, viewMod
             onBusinessClick = { hit -> placeCall { viewModel.callBusiness(hit) } }
         )
     }
-    val numberAndSims: @Composable () -> Unit = {
+    val number: @Composable () -> Unit = {
         NumberField(
             text = state.displayNumber,
             onBackspace = { viewModel.backspace() },
             onClear = { viewModel.clear() },
             onPaste = { text -> viewModel.paste(text) }
         )
-        if (state.sims.size > 1) {
-            // One segment per SIM: the one used for the next call is filled and checked.
-            SegmentedChoice(
-                options = state.sims,
-                selected = state.sims.firstOrNull { it.key == state.selectedSimKey },
-                onSelected = { sim -> viewModel.selectSim(sim.key) },
-                label = { sim -> simLabel(sim.slot, sim.label) },
-                modifier = Modifier.padding(vertical = Spacing.Small)
-            )
-        }
+    }
+    val callRow: @Composable (Dp) -> Unit = { height ->
+        CallRow(
+            height = height,
+            sims = state.sims,
+            selected = state.sims.firstOrNull { it.key == state.selectedSimKey },
+            onSelectSim = { viewModel.selectSim(it.key) },
+            onCall = { placeCall { viewModel.call() } }
+        )
     }
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         // The keypad and the call button never give way: the suggestions are what shrinks (down to nothing) on a short screen.
         val landscape = maxWidth > maxHeight
         val compact = maxHeight < COMPACT_HEIGHT
-        val keyHeight = if (compact) 52.dp else 68.dp
+        val keyHeight = if (compact) 54.dp else 70.dp
         val callSize = if (compact) 64.dp else 76.dp
         if (landscape) {
             Row(
@@ -180,7 +182,7 @@ fun DialerScreen(initialNumber: String?, onRequestPhoneRole: () -> Unit, viewMod
                 Column(modifier = Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
                     if (state.needsDefaultPhoneApp) DefaultPhoneBanner(onRequestPhoneRole)
                     suggestions(Modifier.weight(1f).fillMaxWidth())
-                    numberAndSims()
+                    number()
                 }
                 Column(
                     modifier = Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()),
@@ -188,7 +190,7 @@ fun DialerScreen(initialNumber: String?, onRequestPhoneRole: () -> Unit, viewMod
                     verticalArrangement = Arrangement.Center
                 ) {
                     Keypad(keyHeight = 48.dp, onKey = onKey, onLongPress = onLongPress)
-                    DialCallButton(size = callSize) { placeCall { viewModel.call() } }
+                    callRow(callSize)
                 }
             }
         } else {
@@ -201,25 +203,42 @@ fun DialerScreen(initialNumber: String?, onRequestPhoneRole: () -> Unit, viewMod
             ) {
                 if (state.needsDefaultPhoneApp) DefaultPhoneBanner(onRequestPhoneRole)
                 suggestions(if (bigText) Modifier.fillMaxWidth().heightIn(max = 120.dp) else Modifier.weight(1f).fillMaxWidth())
-                numberAndSims()
+                number()
                 Keypad(keyHeight = keyHeight, onKey = onKey, onLongPress = onLongPress)
-                DialCallButton(size = callSize) { placeCall { viewModel.call() } }
+                callRow(callSize)
             }
         }
     }
 }
 
-/** The big green call pill under the keypad. */
+/** Under the keypad: the wide green call button and, with several SIMs, a button that shows and changes the one it will use. */
 @Composable
-private fun DialCallButton(size: Dp, onClick: () -> Unit) {
-    CallPillButton(
-        kind = CallButtonKind.Answer,
-        label = stringResource(R.string.dialer_call),
-        onClick = onClick,
-        modifier = Modifier.padding(vertical = Spacing.Small).width(size * 2.6f),
-        height = size,
-        showLabel = false
-    )
+private fun CallRow(height: Dp, sims: List<SimAccount>, selected: SimAccount?, onSelectSim: (SimAccount) -> Unit, onCall: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = Spacing.Small),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.Small),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        CallPillButton(CallButtonKind.Answer, stringResource(R.string.dialer_call), onCall, Modifier.weight(1f), height)
+        if (sims.size > 1) {
+            val shown = selected?.let { simLabel(it.slot, it.label) } ?: stringResource(R.string.dialer_sim_none)
+            val spoken =
+                stringResource(R.string.dialer_sim_used, listOfNotNull(shown, selected?.label?.takeIf { it.isNotBlank() && it != shown }).joinToString(", "))
+            val interaction = remember { MutableInteractionSource() }
+            FilledTonalButton(
+                onClick = { onSelectSim(sims[(sims.indexOf(selected) + 1) % sims.size]) },
+                interactionSource = interaction,
+                shape = pressedShape(interaction, resting = height / 2, pressed = PRESSED_CORNER),
+                contentPadding = PaddingValues(horizontal = Spacing.Medium),
+                modifier = Modifier.heightIn(min = height).semantics { liveRegion = LiveRegionMode.Polite }
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clearAndSetSemantics { contentDescription = spoken }) {
+                    Icon(Icons.Filled.SimCard, contentDescription = null)
+                    Text(shown, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
+    }
 }
 
 @Composable
@@ -294,11 +313,10 @@ private fun SuggestionCard(callLabel: String, onClick: () -> Unit, content: @Com
 @Composable
 private fun NumberField(text: String, onBackspace: () -> Unit, onClear: () -> Unit, onPaste: (String) -> Unit) {
     val context = LocalContext.current
-    // A pill that holds the number and the delete button; empty until a digit is typed.
+    // The number on the bare screen, with the delete button beside it once there is something to delete.
     Row(
         modifier = Modifier.fillMaxWidth().padding(vertical = Spacing.Small).heightIn(min = 72.dp)
-            .clip(RoundedCornerShape(36.dp)).background(MaterialTheme.colorScheme.surfaceContainer)
-            .padding(start = Spacing.Large, end = Spacing.Small),
+            .padding(horizontal = Spacing.Small),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
@@ -348,7 +366,7 @@ private fun Keypad(keyHeight: Dp, onKey: (Char) -> Unit, onLongPress: (Char) -> 
     }
 }
 
-/** A rounded-square key: a subtle tonal fill that turns into the primary container while pressed, with a spring press. */
+/** A pill key that becomes a rounded square in the primary container while it is pressed. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun DialKey(key: Key, keyHeight: Dp, onKey: (Char) -> Unit, onLongPress: (Char) -> Unit, modifier: Modifier) {
@@ -374,7 +392,7 @@ private fun DialKey(key: Key, keyHeight: Dp, onKey: (Char) -> Unit, onLongPress:
         label = "keyFill"
     )
     Surface(
-        shape = MaterialTheme.shapes.extraLarge,
+        shape = pressedShape(interaction, resting = keyHeight / 2, pressed = PRESSED_CORNER),
         color = fill,
         modifier = modifier.heightIn(min = keyHeight).pressScale(interaction).semantics { contentDescription = keyName }.combinedClickable(
             interactionSource = interaction,
@@ -440,6 +458,7 @@ private fun rememberDtmfTones(): DtmfTones {
 private const val TONE_VOLUME = 80
 private val VOICEMAIL_ICON_SIZE = 14.dp
 private val MIN_TARGET = 48.dp
+private val PRESSED_CORNER = 20.dp
 private val COMPACT_HEIGHT = 640.dp
 private const val BIG_FONT_SCALE = 1.5f
 

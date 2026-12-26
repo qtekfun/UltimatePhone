@@ -1,12 +1,14 @@
 package com.qtekfun.ultimatephone.incall
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -14,6 +16,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -24,6 +27,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.CallMerge
@@ -83,14 +87,13 @@ import com.qtekfun.ultimatephone.R
 import com.qtekfun.ultimatephone.core.designsystem.AvatarStyled
 import com.qtekfun.ultimatephone.core.designsystem.BrandBackground
 import com.qtekfun.ultimatephone.core.designsystem.CallActionButton
-import com.qtekfun.ultimatephone.core.designsystem.CallButton
 import com.qtekfun.ultimatephone.core.designsystem.CallButtonKind
 import com.qtekfun.ultimatephone.core.designsystem.CallPillButton
 import com.qtekfun.ultimatephone.core.designsystem.PulsingRing
 import com.qtekfun.ultimatephone.core.designsystem.Spacing
 import com.qtekfun.ultimatephone.core.designsystem.StatusChip
-import com.qtekfun.ultimatephone.core.designsystem.callColors
 import com.qtekfun.ultimatephone.core.designsystem.motionEffectsSpec
+import com.qtekfun.ultimatephone.core.designsystem.motionSpatialSpec
 import com.qtekfun.ultimatephone.core.designsystem.tabularFigures
 import com.qtekfun.ultimatephone.core.telecom.AudioRoute
 import com.qtekfun.ultimatephone.core.telecom.CallDurationFormatter
@@ -111,13 +114,15 @@ private val DIAL_KEYS = listOf("123", "456", "789", "*0#")
 /** Below this height the screen switches to smaller avatar and controls. */
 private val COMPACT_HEIGHT = 600.dp
 private val MIN_TOUCH_TARGET = 56.dp
+private val KEY_HEIGHT = 60.dp
+private val KEY_PRESSED_CORNER = 18.dp
 private val HANGUP_MAX_WIDTH = 360.dp
 
 /** What the layout needs to know about the space it has. */
 private data class CallLayout(val landscape: Boolean, val compact: Boolean) {
-    val avatarSize: Dp get() = if (compact) 72.dp else 132.dp
-    val actionSize: Dp get() = if (compact) 60.dp else 68.dp
-    val answerSize: Dp get() = if (compact) 72.dp else 88.dp
+    val avatarSize: Dp get() = if (compact) 72.dp else 168.dp
+    val actionSize: Dp get() = if (compact) 64.dp else 88.dp
+    val answerHeight: Dp get() = if (compact) 80.dp else 112.dp
     val hangupHeight: Dp get() = if (compact) 64.dp else 72.dp
 }
 
@@ -428,10 +433,12 @@ private fun RingingControls(
                 Text(stringResource(R.string.incall_end_and_answer), style = MaterialTheme.typography.titleMedium)
             }
         }
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.Bottom) {
-            CallButton(CallButtonKind.Decline, stringResource(R.string.incall_decline), onReject, size = layout.answerSize)
+        // Half of the width each, with a clear gap: hard to miss and hard to mix up.
+        Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Spacing.Medium)) {
+            val half = Modifier.weight(1f).fillMaxHeight()
+            CallPillButton(CallButtonKind.Decline, stringResource(R.string.incall_decline), onReject, half, layout.answerHeight, stacked = true)
             val answerLabel = stringResource(if (hasOtherCall) R.string.incall_hold_and_answer else R.string.incall_answer)
-            CallButton(CallButtonKind.Answer, answerLabel, onAnswer, size = layout.answerSize)
+            CallPillButton(CallButtonKind.Answer, answerLabel, onAnswer, half, layout.answerHeight, stacked = true)
         }
         if (canMessage) {
             TextButton(onClick = { choosingMessage = true }, modifier = Modifier.padding(top = Spacing.Small).heightIn(min = MIN_TOUCH_TARGET)) {
@@ -729,10 +736,11 @@ private fun DtmfKey(char: Char, onDown: (Char) -> Unit, onUp: () -> Unit, modifi
         animationSpec = motionEffectsSpec(),
         label = "dtmfFill"
     )
+    val corner by animateDpAsState(if (pressed) KEY_PRESSED_CORNER else KEY_HEIGHT / 2, motionSpatialSpec(), label = "dtmfCorner")
     Surface(
-        shape = CircleShape,
+        shape = RoundedCornerShape(corner.coerceAtLeast(0.dp)),
         color = fill,
-        modifier = modifier.heightIn(min = MIN_TOUCH_TARGET).pointerInput(char) {
+        modifier = modifier.heightIn(min = KEY_HEIGHT).pointerInput(char) {
             detectTapGestures(onPress = {
                 pressed = true
                 onDown(char)
@@ -751,7 +759,7 @@ private fun DtmfKey(char: Char, onDown: (Char) -> Unit, onUp: () -> Unit, modifi
             }
         }
     ) {
-        Box(contentAlignment = Alignment.Center, modifier = Modifier.heightIn(min = MIN_TOUCH_TARGET).clearAndSetSemantics {}) {
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.heightIn(min = KEY_HEIGHT).clearAndSetSemantics {}) {
             Text(char.toString(), style = MaterialTheme.typography.headlineSmall)
         }
     }

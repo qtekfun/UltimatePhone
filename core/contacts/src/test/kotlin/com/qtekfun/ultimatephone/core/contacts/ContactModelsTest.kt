@@ -153,4 +153,29 @@ class ContactModelsTest {
         val rows = ContactDataRows.of(ContactDraft(phones = listOf(phone("600111222"))))
         assertEquals(listOf(Phone.CONTENT_ITEM_TYPE), rows.map { it.mimeType })
     }
+
+    @Test
+    fun `a new contact writes every kind of data it has, without the blank ones`() {
+        val draft = ContactDraft(
+            name = "Ana",
+            organization = "Acme",
+            jobTitle = " Buyer ",
+            nickname = "Anita",
+            addresses = listOf(LabeledValue("Calle Mayor 1", LabelTypes.ADDRESS_WORK), LabeledValue(" ", LabelTypes.ADDRESS_HOME)),
+            websites = listOf(LabeledValue("casa.test", LabelTypes.WEBSITE_HOMEPAGE)),
+            dates = listOf(LabeledValue("", LabelTypes.DATE_OTHER))
+        )
+        val valid = (draft.validate() as DraftValidation.Valid).draft
+        val rows = ContactDataRows.of(valid).associate { it.mimeType.substringAfterLast('/') to it.values.values.toSet() }
+        assertEquals(
+            mapOf(
+                "name" to setOf<Any>("Ana"),
+                "postal-address_v2" to setOf<Any>("Calle Mayor 1", LabelTypes.ADDRESS_WORK),
+                "website" to setOf<Any>("casa.test", LabelTypes.WEBSITE_HOMEPAGE),
+                "nickname" to setOf<Any>("Anita", 1),
+                "organization" to setOf<Any>("Acme", "Buyer")
+            ),
+            rows
+        )
+    }
 }

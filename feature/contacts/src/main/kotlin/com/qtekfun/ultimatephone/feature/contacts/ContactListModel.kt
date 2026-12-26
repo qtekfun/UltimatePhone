@@ -3,21 +3,21 @@ package com.qtekfun.ultimatephone.feature.contacts
 import com.qtekfun.ultimatephone.core.contacts.ContactSummary
 import com.qtekfun.ultimatephone.core.contacts.T9
 
-/** One row of the contact list: a section header or a contact. */
+/** One row of the contact list: the strip of favourites, a section header or a contact. */
 sealed interface ListRow {
     /** Stable key for lazy lists. */
     val key: String
 
-    data object FavoritesHeader : ListRow {
-        override val key = "header-favorites"
+    data class Favorites(val contacts: List<ContactSummary>) : ListRow {
+        override val key = "favorites"
     }
 
     data class LetterHeader(val letter: String) : ListRow {
         override val key = "header-$letter"
     }
 
-    data class Item(val contact: ContactSummary, val favorite: Boolean) : ListRow {
-        override val key = (if (favorite) "fav-" else "contact-") + contact.lookupKey
+    data class Item(val contact: ContactSummary) : ListRow {
+        override val key = "contact-" + contact.lookupKey
     }
 }
 
@@ -65,8 +65,7 @@ object ContactListBuilder {
         val favorites = if (searching) emptyList() else visible.filter { it.starred }
         if (favorites.isNotEmpty()) {
             positions[ContactListContent.FAVORITES_INDEX] = rows.size
-            rows += ListRow.FavoritesHeader
-            favorites.forEach { rows += ListRow.Item(it, favorite = true) }
+            rows += ListRow.Favorites(favorites)
         }
 
         val byLetter = visible.groupBy { letterOf(it.displayName) }
@@ -75,7 +74,7 @@ object ContactListBuilder {
         for (letter in letters) {
             positions[letter] = rows.size
             rows += ListRow.LetterHeader(letter)
-            byLetter.getValue(letter).forEach { rows += ListRow.Item(it, favorite = false) }
+            byLetter.getValue(letter).forEach { rows += ListRow.Item(it) }
         }
         return ContactListContent(rows, positions.keys.toList(), positions)
     }

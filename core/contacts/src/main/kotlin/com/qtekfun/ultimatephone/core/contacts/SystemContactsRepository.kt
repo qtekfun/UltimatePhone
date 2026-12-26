@@ -17,10 +17,13 @@ import android.os.RemoteException
 import android.provider.ContactsContract
 import android.provider.ContactsContract.CommonDataKinds.Email
 import android.provider.ContactsContract.CommonDataKinds.Event
+import android.provider.ContactsContract.CommonDataKinds.Nickname
 import android.provider.ContactsContract.CommonDataKinds.Note
 import android.provider.ContactsContract.CommonDataKinds.Organization
 import android.provider.ContactsContract.CommonDataKinds.Phone
 import android.provider.ContactsContract.CommonDataKinds.StructuredName
+import android.provider.ContactsContract.CommonDataKinds.StructuredPostal
+import android.provider.ContactsContract.CommonDataKinds.Website
 import android.provider.ContactsContract.Contacts
 import android.provider.ContactsContract.Data
 import android.provider.ContactsContract.PhoneLookup
@@ -247,9 +250,14 @@ class SystemContactsRepository private constructor(
         val primary = raws.firstOrNull()
         val builder = DetailBuilder(info, primary)
         val dataUri = Uri.withAppendedPath(uri, Contacts.Data.CONTENT_DIRECTORY)
-        val projection = arrayOf(Data.RAW_CONTACT_ID, Data.MIMETYPE, Data.DATA1, Data.DATA2, Data.DATA3, Data._ID)
+        val projection = arrayOf(Data.RAW_CONTACT_ID, Data.MIMETYPE, Data.DATA1, Data.DATA2, Data.DATA3, Data._ID, Organization.TITLE)
         query(dataUri, projection, null, null, "${Data.RAW_CONTACT_ID} ASC, ${Data._ID} ASC") { c ->
-            while (c.moveToNext()) builder.add(c.getLong(0), c.getString(1), c.getString(2), c.getInt(3), c.getString(4), c.getLong(5))
+            while (c.moveToNext()) {
+                val mime = c.getString(1)
+                // Only a company row keeps its title in that column.
+                if (mime == Organization.CONTENT_ITEM_TYPE) builder.addWork(c.getString(2), c.getString(COLUMN_TITLE))
+                builder.add(c.getLong(0), mime, c.getString(2), c.getInt(3), c.getString(4), c.getLong(5))
+            }
         }
         return builder.build()
     }
@@ -259,10 +267,26 @@ class SystemContactsRepository private constructor(
     private inner class DetailBuilder(private val head: ContactHead, private val primary: RawContact?) {
         private var editableName = ""
         private var organization = ""
+        private var jobTitle = ""
+        private var nickname = ""
         private var notes = ""
         private var birthday: ContactDate? = null
         private val phones = ArrayList<StoredValue>()
         private val emails = ArrayList<StoredValue>()
+        private val addresses = ArrayList<StoredValue>()
+        private val websites = ArrayList<StoredValue>()
+        private val dates = ArrayList<StoredValue>()
+
+        /** Company and job title of the first row that has any of them, so that both are of the same job. */
+        fun addWork(company: String?, title: String?) {
+            if (organization.isNotEmpty() || jobTitle.isNotEmpty()) return
+            organization = company.orEmpty().trim()
+            jobTitle = title.orEmpty().trim()
+        }
+
+        private fun MutableList<StoredValue>.addOnce(item: StoredValue) {
+            if (none { it.value.value.trim().equals(item.value.value.trim(), ignoreCase = true) && it.value.type == item.value.type }) add(item)
+        }
 
         fun add(rawId: Long, mime: String?, data1: String?, type: Int, label: String?, rowId: Long) {
             val text = data1?.takeIf { it.isNotBlank() } ?: return
@@ -278,9 +302,19 @@ class SystemContactsRepository private constructor(
                         emails += StoredValue(LabeledValue(text, type, label, rowId), Email.getTypeLabel(appContext.resources, type, label).toString(), rawId)
                     }
                 StructuredName.CONTENT_ITEM_TYPE -> if (rawId == primary?.id && editableName.isEmpty()) editableName = text
-                Organization.CONTENT_ITEM_TYPE -> if (organization.isEmpty()) organization = text
+                StructuredPostal.CONTENT_ITEM_TYPE -> {
+                    val shown = StructuredPostal.getTypeLabel(appContext.resources, type, label).toString()
+                    addresses.addOnce(StoredValue(LabeledValue(text, type, label, rowId), shown, rawId))
+                }
+                Website.CONTENT_ITEM_TYPE -> websites.addOnce(StoredValue(LabeledValue(text, type, label, rowId), label.orEmpty(), rawId))
+                Nickname.CONTENT_ITEM_TYPE -> if (nickname.isEmpty()) nickname = text
                 Note.CONTENT_ITEM_TYPE -> if (notes.isEmpty()) notes = text
-                Event.CONTENT_ITEM_TYPE -> if (type == Event.TYPE_BIRTHDAY && birthday == null) birthday = ContactDate.parse(text)
+                Event.CONTENT_ITEM_TYPE -> if (type != Event.TYPE_BIRTHDAY) {
+                    val shown = Event.getTypeLabel(appContext.resources, type, label).toString()
+                    dates.addOnce(StoredValue(LabeledValue(text, type, label, rowId), shown, rawId))
+                } else if (birthday == null) {
+                    birthday = ContactDate.parse(text)
+                }
             }
         }
 
@@ -290,8 +324,13 @@ class SystemContactsRepository private constructor(
             displayName = head.displayName,
             editableName = editableName,
             organization = organization,
+            jobTitle = jobTitle,
+            nickname = nickname,
             phones = phones,
             emails = emails,
+            addresses = addresses,
+            websites = websites,
+            dates = dates,
             birthday = birthday,
             notes = notes,
             photoUri = head.photoUri,
@@ -410,13 +449,14 @@ class SystemContactsRepository private constructor(
 
     /** The rows of one raw contact, as [ContactChanges] needs them. A failed read throws nothing away: the update is refused. */
     private fun storedRows(rawContactId: Long): List<StoredRow> {
-        val projection = arrayOf(Data._ID, Data.MIMETYPE, Data.DATA1, Data.DATA2) + ORGANIZATION_EXTRAS
+        val projection = arrayOf(Data._ID, Data.MIMETYPE, Data.DATA1, Data.DATA2, Organization.TITLE) + ORGANIZATION_EXTRAS
         val rows = query(Data.CONTENT_URI, projection, "${Data.RAW_CONTACT_ID}=?", arrayOf(rawContactId.toString()), "${Data._ID} ASC") { c ->
             buildList {
                 while (c.moveToNext()) {
                     val mime = c.getString(1).orEmpty()
                     val more = mime == Organization.CONTENT_ITEM_TYPE && ORGANIZATION_EXTRAS.indices.any { !c.getString(FIRST_EXTRA + it).isNullOrBlank() }
-                    add(StoredRow(c.getLong(0), mime, c.getString(2), if (mime == Event.CONTENT_ITEM_TYPE) c.getInt(3) else 0, more))
+                    val title = if (mime == Organization.CONTENT_ITEM_TYPE) c.getString(STORED_TITLE) else null
+                    add(StoredRow(c.getLong(0), mime, c.getString(2), if (mime == Event.CONTENT_ITEM_TYPE) c.getInt(3) else 0, more, title))
                 }
             }
         }
@@ -479,13 +519,14 @@ class SystemContactsRepository private constructor(
 
         /** What an organization row can hold besides the company: title, department, job description, symbol, phonetic name, office. */
         val ORGANIZATION_EXTRAS = arrayOf(
-            Organization.TITLE,
             Organization.DEPARTMENT,
             Organization.JOB_DESCRIPTION,
             Organization.SYMBOL,
             Organization.PHONETIC_NAME,
             Organization.OFFICE_LOCATION
         )
-        const val FIRST_EXTRA = 4
+        const val STORED_TITLE = 4
+        const val FIRST_EXTRA = 5
+        const val COLUMN_TITLE = 6
     }
 }

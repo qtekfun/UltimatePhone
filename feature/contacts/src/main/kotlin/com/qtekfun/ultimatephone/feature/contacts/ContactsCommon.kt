@@ -23,10 +23,14 @@ import java.util.Locale
 
 /** Initials on a colour from the name, with the contact photo (when there is one) loaded over it. */
 @Composable
-fun ContactAvatar(name: String, photoUri: String?, modifier: Modifier = Modifier, size: Dp = 40.dp) {
+fun ContactAvatar(name: String, photoUri: String?, modifier: Modifier = Modifier, size: Dp = 40.dp) = PictureAvatar(name, photoUri, modifier, size)
+
+/** [ContactAvatar] for any [picture] the image loader knows: an address or the bytes of a photo that is not saved yet. */
+@Composable
+internal fun PictureAvatar(name: String, picture: Any?, modifier: Modifier = Modifier, size: Dp = 40.dp) {
     Avatar(name = name, modifier = modifier, size = size) {
-        if (photoUri != null) {
-            AsyncImage(model = photoUri, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        if (picture != null) {
+            AsyncImage(model = picture, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         }
     }
 }
@@ -49,6 +53,17 @@ val EMAIL_LABEL_CHOICES = listOf(
     LabelChoice(LabelTypes.EMAIL_OTHER, R.string.label_other)
 )
 
+val ADDRESS_LABEL_CHOICES = listOf(
+    LabelChoice(LabelTypes.ADDRESS_HOME, R.string.label_home),
+    LabelChoice(LabelTypes.ADDRESS_WORK, R.string.label_work),
+    LabelChoice(LabelTypes.ADDRESS_OTHER, R.string.label_other)
+)
+
+val DATE_LABEL_CHOICES = listOf(
+    LabelChoice(LabelTypes.DATE_ANNIVERSARY, R.string.label_anniversary),
+    LabelChoice(LabelTypes.DATE_OTHER, R.string.label_other)
+)
+
 /** Text for the type of [value]: the app's own wording for the standard types, the user's text for a custom one. */
 fun labelText(context: Context, choices: List<LabelChoice>, value: LabeledValue): String {
     val custom = value.customLabel?.takeIf { value.type == LabelTypes.CUSTOM && it.isNotBlank() }
@@ -63,6 +78,9 @@ fun accountText(context: Context, account: ContactAccount): String = if (account
 } else {
     context.getString(R.string.contact_account_format, account.name, account.type)
 }
+
+/** A stored date in the phone's language, or as it is stored when it is not a date we can read. */
+fun dateText(context: Context, stored: String): String = ContactDate.parse(stored)?.let { birthdayText(context, it) } ?: stored
 
 private const val LEAP_YEAR = 2000
 

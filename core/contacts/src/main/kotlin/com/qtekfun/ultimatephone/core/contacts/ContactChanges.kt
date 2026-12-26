@@ -2,16 +2,21 @@ package com.qtekfun.ultimatephone.core.contacts
 
 import android.provider.ContactsContract.CommonDataKinds.Email
 import android.provider.ContactsContract.CommonDataKinds.Event
+import android.provider.ContactsContract.CommonDataKinds.Nickname
 import android.provider.ContactsContract.CommonDataKinds.Note
 import android.provider.ContactsContract.CommonDataKinds.Organization
 import android.provider.ContactsContract.CommonDataKinds.Phone
+import android.provider.ContactsContract.CommonDataKinds.Photo
 import android.provider.ContactsContract.CommonDataKinds.StructuredName
+import android.provider.ContactsContract.CommonDataKinds.StructuredPostal
+import android.provider.ContactsContract.CommonDataKinds.Website
 
 /**
  * A stored row of the raw contact being edited. [value] is its main column (`data1`) and [type] its `data2`. [hasMore] is
- * true when the row also holds something the editor does not show, such as the job title next to the company.
+ * true when the row also holds something the editor does not show, such as the department next to the company. [jobTitle]
+ * is the second value the editor shows of a company row.
  */
-data class StoredRow(val id: Long, val mimeType: String, val value: String?, val type: Int = 0, val hasMore: Boolean = false)
+data class StoredRow(val id: Long, val mimeType: String, val value: String?, val type: Int = 0, val hasMore: Boolean = false, val jobTitle: String? = null)
 
 /** One write to the data table. A null value clears that column. */
 sealed interface RowChange {
@@ -24,7 +29,7 @@ sealed interface RowChange {
 
 /**
  * Works out the smallest set of writes that takes a contact from the draft the editor started with to the one the user
- * saved. Only what the user changed is touched: a contact holds more than the editor shows (job title, phonetic name, which
+ * saved. Only what the user changed is touched: a contact holds more than the editor shows (department, phonetic name, which
  * number is the default one) and that must survive an edit. Kept free of ContentResolver so it can be unit tested.
  */
 object ContactChanges {
@@ -39,15 +44,50 @@ object ContactChanges {
         values(rows(Email.CONTENT_ITEM_TYPE), original.emails, edited.emails, { it.trim().lowercase() }) {
             DataRow(Email.CONTENT_ITEM_TYPE, ContactDataRows.labeled(Email.ADDRESS, Email.TYPE, Email.LABEL, it))
         }
-        if (differs(original.organization, edited.organization)) {
-            text(rows(Organization.CONTENT_ITEM_TYPE), Organization.CONTENT_ITEM_TYPE, Organization.COMPANY, edited.organization)
+        values(rows(StructuredPostal.CONTENT_ITEM_TYPE), original.addresses, edited.addresses, { it.trim() }, ContactDataRows::address)
+        values(rows(Website.CONTENT_ITEM_TYPE), original.websites, edited.websites, { it.trim().lowercase() }, ContactDataRows::website)
+        val otherDates = rows(Event.CONTENT_ITEM_TYPE).filter { it.type != Event.TYPE_BIRTHDAY }
+        values(otherDates, original.dates, edited.dates, { it.trim() }, ContactDataRows::date)
+        if (differs(original.nickname, edited.nickname)) {
+            text(rows(Nickname.CONTENT_ITEM_TYPE), Nickname.CONTENT_ITEM_TYPE, Nickname.NAME, edited.nickname, ContactDataRows.NICKNAME_TYPE)
         }
+        work(rows(Organization.CONTENT_ITEM_TYPE), original, edited)
         if (differs(original.notes, edited.notes)) {
             text(rows(Note.CONTENT_ITEM_TYPE), Note.CONTENT_ITEM_TYPE, Note.NOTE, edited.notes)
         }
         if (original.birthday != edited.birthday) {
             val birthdays = rows(Event.CONTENT_ITEM_TYPE).filter { it.type == Event.TYPE_BIRTHDAY }
             text(birthdays, Event.CONTENT_ITEM_TYPE, Event.START_DATE, edited.birthday?.format().orEmpty(), mapOf(Event.TYPE to Event.TYPE_BIRTHDAY))
+        }
+        photo(rows(Photo.CONTENT_ITEM_TYPE), edited.photo)
+    }
+
+    /** Company and job title share a row: only the one that changed is written, and the row goes when nothing is left in it. */
+    private fun MutableList<RowChange>.work(rows: List<StoredRow>, original: ContactDraft, edited: ContactDraft) {
+        val changed = buildMap<String, String?> {
+            if (differs(original.organization, edited.organization)) put(Organization.COMPANY, edited.organization.ifBlank { null })
+            if (differs(original.jobTitle, edited.jobTitle)) put(Organization.TITLE, edited.jobTitle.ifBlank { null })
+        }
+        if (changed.isEmpty()) return
+        val row = rows.firstOrNull { !it.value.isNullOrBlank() || !it.jobTitle.isNullOrBlank() } ?: rows.firstOrNull()
+        val empty = edited.organization.isBlank() && edited.jobTitle.isBlank()
+        when {
+            row == null -> changed.mapNotNull { (column, value) -> value?.let { column to it } }.toMap()
+                .takeIf { it.isNotEmpty() }?.let { add(RowChange.Insert(DataRow(Organization.CONTENT_ITEM_TYPE, it))) }
+            empty && !row.hasMore -> add(RowChange.Delete(row.id))
+            else -> add(RowChange.Update(row.id, changed))
+        }
+    }
+
+    private fun MutableList<RowChange>.photo(rows: List<StoredRow>, edit: PhotoEdit) {
+        when (edit) {
+            PhotoEdit.Keep -> Unit
+            PhotoEdit.Remove -> rows.forEach { add(RowChange.Delete(it.id)) }
+            is PhotoEdit.Replace -> {
+                val new = ContactDataRows.photo(edit.photo)
+                val row = rows.firstOrNull()
+                add(if (row == null) RowChange.Insert(new) else RowChange.Update(row.id, new.values))
+            }
         }
     }
 

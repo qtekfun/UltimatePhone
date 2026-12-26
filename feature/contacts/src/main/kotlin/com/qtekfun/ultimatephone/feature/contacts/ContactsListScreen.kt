@@ -5,6 +5,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -17,7 +18,9 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -28,14 +31,20 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Contacts
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.GroupAdd
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.SearchOff
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FloatingActionButtonMenu
+import androidx.compose.material3.FloatingActionButtonMenuItem
+import androidx.compose.material3.FloatingActionButtonMenuScope
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LoadingIndicator
@@ -43,29 +52,36 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.ToggleFloatingActionButton
+import androidx.compose.material3.ToggleFloatingActionButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.traversalIndex
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
@@ -73,7 +89,9 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.qtekfun.ultimatephone.core.contacts.ContactGroup
+import com.qtekfun.ultimatephone.core.contacts.ContactSummary
 import com.qtekfun.ultimatephone.core.designsystem.ChoiceChip
+import com.qtekfun.ultimatephone.core.designsystem.ConfirmDialog
 import com.qtekfun.ultimatephone.core.designsystem.EmptyState
 import com.qtekfun.ultimatephone.core.designsystem.GroupedItem
 import com.qtekfun.ultimatephone.core.designsystem.PermissionGate
@@ -98,6 +116,7 @@ fun ContactsListScreen(
     onOpenContact: (String) -> Unit,
     onAddContact: () -> Unit,
     onOpenGroups: () -> Unit = {},
+    onAddGroup: () -> Unit = {},
     onOpenDuplicates: () -> Unit = {},
     onOpenImport: () -> Unit = {}
 ) {
@@ -107,7 +126,7 @@ fun ContactsListScreen(
         buttonLabel = stringResource(R.string.contacts_permission_button),
         icon = Icons.Filled.Contacts
     ) {
-        ContactsListContentScreen(onOpenContact, onAddContact, onOpenGroups, onOpenDuplicates, onOpenImport)
+        ContactsListContentScreen(onOpenContact, onAddContact, onOpenGroups, onAddGroup, onOpenDuplicates, onOpenImport)
     }
 }
 
@@ -117,6 +136,7 @@ private fun ContactsListContentScreen(
     onOpenContact: (String) -> Unit,
     onAddContact: () -> Unit,
     onOpenGroups: () -> Unit,
+    onAddGroup: () -> Unit,
     onOpenDuplicates: () -> Unit,
     onOpenImport: () -> Unit,
     viewModel: ContactsListViewModel = hiltViewModel()
@@ -134,12 +154,16 @@ private fun ContactsListContentScreen(
     }
     val resources = LocalContext.current.resources
     val exportFailed = stringResource(R.string.contactsadv_export_failed)
+    val deleteFailed = stringResource(R.string.contacts_delete_failed)
+    var confirmDelete by remember { mutableStateOf(false) }
     LaunchedEffect(viewModel) {
-        viewModel.exportResults.collect { result ->
+        viewModel.messages.collect { result ->
             snackbar.showSnackbar(
                 when (result) {
-                    is ExportResult.Done -> resources.getQuantityString(R.plurals.contactsadv_export_done, result.count, result.count)
-                    ExportResult.Failed -> exportFailed
+                    is ListMessage.Exported -> resources.getQuantityString(R.plurals.contactsadv_export_done, result.count, result.count)
+                    ListMessage.ExportFailed -> exportFailed
+                    is ListMessage.Deleted -> resources.getQuantityString(R.plurals.contacts_deleted, result.count, result.count)
+                    ListMessage.DeleteFailed -> deleteFailed
                 }
             )
         }
@@ -152,8 +176,14 @@ private fun ContactsListContentScreen(
         } else {
             stringResource(R.string.contacts_title)
         },
+        subtitle = (state as? ContactsListState.Ready)?.totalContacts?.takeIf {
+            it > 0 && !selecting
+        }?.let { pluralStringResource(R.plurals.contacts_people, it, it) },
         actions = {
             if (selecting) {
+                IconButton(onClick = { confirmDelete = true }) {
+                    Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.contacts_delete_selected))
+                }
                 IconButton(onClick = { exportLauncher.launch(viewModel.prepareExport(all = false)) }) {
                     Icon(Icons.Outlined.FileDownload, contentDescription = stringResource(R.string.contactsadv_export_selected))
                 }
@@ -172,13 +202,7 @@ private fun ContactsListContentScreen(
         snackbarHost = { SnackbarHost(snackbar) },
         floatingActionButton = {
             if (!selecting) {
-                FloatingActionButton(
-                    onClick = onAddContact,
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                ) {
-                    Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.contacts_add))
-                }
+                AddMenu(onAddContact = onAddContact, onAddGroup = onAddGroup, onOpenImport = onOpenImport)
             }
         }
     ) { padding ->
@@ -215,6 +239,67 @@ private fun ContactsListContentScreen(
             }
         }
     }
+
+    if (confirmDelete) {
+        ConfirmDialog(
+            title = pluralStringResource(R.plurals.contacts_delete_title, selection.size, selection.size),
+            body = stringResource(R.string.contacts_delete_message),
+            confirmLabel = stringResource(R.string.contact_delete),
+            dismissLabel = stringResource(R.string.contact_cancel),
+            onConfirm = viewModel::deleteSelected,
+            onDismiss = { confirmDelete = false },
+            destructive = true
+        )
+    }
+}
+
+/** The button to add something. Open, it offers a contact, a group or a contacts file. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun AddMenu(onAddContact: () -> Unit, onAddGroup: () -> Unit, onOpenImport: () -> Unit) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    BackHandler(enabled = open) { open = false }
+    val label = stringResource(R.string.contacts_add_menu)
+    val openState = stringResource(if (open) R.string.contacts_add_menu_open else R.string.contacts_add_menu_closed)
+    val choose = { action: () -> Unit ->
+        open = false
+        action()
+    }
+    FloatingActionButtonMenu(
+        expanded = open,
+        // The menu keeps its own distance to the edges and so does the slot of the scaffold: one of the two is enough.
+        modifier = Modifier.offset(x = Spacing.Medium, y = Spacing.Medium),
+        button = {
+            ToggleFloatingActionButton(
+                checked = open,
+                onCheckedChange = { open = it },
+                containerSize = ToggleFloatingActionButtonDefaults.containerSizeMedium(),
+                containerCornerRadius = ToggleFloatingActionButtonDefaults.containerCornerRadiusMedium(),
+                modifier = Modifier.semantics {
+                    traversalIndex = -1f
+                    contentDescription = label
+                    stateDescription = openState
+                }
+            ) {
+                val icon by remember { derivedStateOf { if (checkedProgress > HALF_WAY) Icons.Filled.Close else Icons.Filled.Add } }
+                with(ToggleFloatingActionButtonDefaults) {
+                    Icon(icon, contentDescription = null, modifier = Modifier.animateIcon({ checkedProgress }, size = iconSizeMedium()))
+                }
+            }
+        }
+    ) {
+        AddMenuEntry(Icons.Filled.PersonAdd, R.string.contacts_add) { choose(onAddContact) }
+        AddMenuEntry(Icons.Filled.GroupAdd, R.string.contactsadv_groups_add) { choose(onAddGroup) }
+        AddMenuEntry(Icons.Filled.UploadFile, R.string.contacts_import_file) { choose(onOpenImport) }
+    }
+}
+
+private const val HALF_WAY = 0.5f
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun FloatingActionButtonMenuScope.AddMenuEntry(icon: ImageVector, label: Int, onClick: () -> Unit) {
+    FloatingActionButtonMenuItem(onClick = onClick, icon = { Icon(icon, contentDescription = null) }, text = { Text(stringResource(label)) })
 }
 
 @Composable
@@ -259,7 +344,7 @@ private fun GroupChips(groups: List<ContactGroup>, active: Long?, onChoose: (Lon
     }
 }
 
-/** Position of every contact row inside its run of contacts (a favourites block or one letter), to round only the run's ends. */
+/** Position of every contact row inside its run of contacts (one letter), to round only the run's ends. */
 private fun runPositions(rows: List<ListRow>): List<Pair<Int, Int>> {
     val result = MutableList(rows.size) { 0 to 1 }
     var start = 0
@@ -287,7 +372,7 @@ internal fun ContactRows(content: ContactListContent, showIndex: Boolean, select
         LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = FabClearance)) {
             items(content.rows.size, key = { content.rows[it].key }) { i ->
                 when (val row = content.rows[i]) {
-                    ListRow.FavoritesHeader -> SectionHeader(stringResource(R.string.contacts_favorites), Modifier.padding(end = reserve))
+                    is ListRow.Favorites -> FavoritesStrip(row.contacts, selection, onOpenContact, onSelect)
                     is ListRow.LetterHeader -> SectionHeader(row.letter, Modifier.padding(end = reserve))
                     is ListRow.Item -> ContactRow(
                         row = row,
@@ -309,6 +394,47 @@ internal fun ContactRows(content: ContactListContent, showIndex: Boolean, select
         }
     }
 }
+
+/** The favourites, side by side with a large avatar each, above everybody else. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun FavoritesStrip(contacts: List<ContactSummary>, selection: Set<String>, onOpenContact: (String) -> Unit, onSelect: (String) -> Unit) {
+    val selectLabel = stringResource(R.string.contactsadv_select_action)
+    Column {
+        SectionHeader(stringResource(R.string.contacts_favorites))
+        LazyRow(contentPadding = PaddingValues(horizontal = Spacing.Small)) {
+            items(contacts, key = { it.lookupKey }) { contact ->
+                val name = contact.displayName.ifBlank { stringResource(R.string.contact_unnamed) }
+                val picked = contact.lookupKey in selection
+                Column(
+                    modifier = Modifier
+                        .width(FavoriteWidth)
+                        .clip(MaterialTheme.shapes.medium)
+                        .background(if (picked) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
+                        .semantics { selected = picked }
+                        .combinedClickable(
+                            role = Role.Button,
+                            onLongClickLabel = selectLabel,
+                            onLongClick = { onSelect(contact.lookupKey) },
+                            onClick = { onOpenContact(contact.lookupKey) }
+                        )
+                        .padding(Spacing.Small),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(Spacing.Small)
+                ) {
+                    ContactAvatar(name = name, photoUri = contact.photoThumbUri, size = FavoriteAvatar)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (picked) Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(Spacing.Medium))
+                        Text(name, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+        }
+    }
+}
+
+private val FavoriteWidth = 96.dp
+private val FavoriteAvatar = 72.dp
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -354,7 +480,7 @@ private fun ContactRow(
             )
             when {
                 selected -> Icon(Icons.Filled.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                contact.starred && !row.favorite -> Icon(Icons.Filled.Star, contentDescription = null, tint = MaterialTheme.colorScheme.tertiary)
+                contact.starred -> Icon(Icons.Filled.Star, contentDescription = null, tint = MaterialTheme.colorScheme.tertiary)
             }
         }
     }

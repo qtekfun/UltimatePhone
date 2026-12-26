@@ -3,6 +3,13 @@
 All notable changes to UltimatePhone. Versions follow [SemVer](https://semver.org/); the
 same text is kept under `fastlane/metadata/android/*/changelogs` for F-Droid.
 
+## [0.5.0]
+
+- Favorites widget for the home screen: touch one and the keypad opens with the number written.
+- A long press on the icons offers "New contact", and on the phone's also your first favorites.
+- Import the contacts kept on the SIM, from the menu of Contacts. The SIM is not changed.
+- The names under the icons follow the language of the phone: Phone and Contacts, or Teléfono and Contactos.
+
 ## [0.4.0]
 
 - New keypad: larger keys that change shape as you press them, a wide call button and, with two SIMs, a button beside it that shows and changes the SIM.

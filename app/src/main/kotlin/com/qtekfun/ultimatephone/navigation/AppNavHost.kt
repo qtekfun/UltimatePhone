@@ -67,24 +67,30 @@ import com.qtekfun.ultimatephone.feature.spam.spamWhyRoute
  * without an account or a network and its steps can be skipped.
  */
 @Composable
-fun AppNavHost(initialDialNumber: String?, whyFlaggedNumber: String? = null, onWhyFlaggedHandled: () -> Unit = {}, historyRequests: Int = 0) {
+fun AppNavHost(
+    initialDialNumber: String?,
+    dialRequests: Int = 0,
+    whyFlaggedNumber: String? = null,
+    onWhyFlaggedHandled: () -> Unit = {},
+    historyRequests: Int = 0
+) {
     val gate: OnboardingGateViewModel = hiltViewModel()
     val onboardingCompleted by gate.completed.collectAsStateWithLifecycle()
     when (onboardingCompleted) {
         null -> Box(Modifier.fillMaxSize())
         false -> OnboardingRoute(onFinished = {})
-        true -> MainContent(initialDialNumber, whyFlaggedNumber, onWhyFlaggedHandled, historyRequests)
+        true -> MainContent(initialDialNumber, dialRequests, whyFlaggedNumber, onWhyFlaggedHandled, historyRequests)
     }
 }
 
 @Composable
-private fun MainContent(initialDialNumber: String?, whyFlaggedNumber: String?, onWhyFlaggedHandled: () -> Unit, historyRequests: Int) {
+private fun MainContent(initialDialNumber: String?, dialRequests: Int, whyFlaggedNumber: String?, onWhyFlaggedHandled: () -> Unit, historyRequests: Int) {
     val navController = rememberNavController()
     val roleViewModel: RoleViewModel = hiltViewModel()
     val roleLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {}
     val requestPhoneRole = { roleViewModel.phoneRoleIntent()?.let { roleLauncher.launch(it) } ?: Unit }
     // A new tel: link while the app is already open must reach the keypad too, not only the first one.
-    LaunchedEffect(initialDialNumber) {
+    LaunchedEffect(initialDialNumber, dialRequests) {
         if (!initialDialNumber.isNullOrBlank()) navController.openDialer(initialDialNumber)
     }
     // Asked for by the missed-call notification: open the history tab, as the bottom bar would.

@@ -128,3 +128,9 @@ Each entry: what the spec says, what reality requires, what was done instead.
 - **Limits:** Android has no "default contacts app" role: the system asks which app to use the first time. Of the data an app
   can send for a new contact, only what the editor can show is used (name, company, job title, notes, phones,
   e-mails, postal addresses and websites); the rest (chat accounts) is ignored.
+
+## D-015 · Favorites on the home screen open the keypad
+- **Done:** the favorites widget and the favorites in the menu of the icon open the keypad with the number written instead of
+  calling at once: a stray touch calls nobody, and with two SIMs one can be chosen. At most 16 favorites with a number are
+  shown. They are updated while the app runs (every call starts it) and once an hour.
+- **SIM contacts** are read with Android's `SimPhonebookContract` and only copied to the phone; the SIM is never written.

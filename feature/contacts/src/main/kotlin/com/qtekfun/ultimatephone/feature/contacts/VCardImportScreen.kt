@@ -46,52 +46,78 @@ import com.qtekfun.ultimatephone.core.designsystem.Spacing
 import com.qtekfun.ultimatephone.core.designsystem.SwitchRow
 import com.qtekfun.ultimatephone.core.designsystem.UiAction
 
+/** What the import screen says about where the contacts come from. */
+private class ImportTexts(val title: Int, val again: Int, val idle: Int, val reading: Int, val unreadable: Int, val none: Int, val failed: Int)
+
+private val FileTexts = ImportTexts(
+    title = R.string.contactsadv_import_title,
+    again = R.string.contactsadv_import_pick,
+    idle = R.string.design2_import_idle_body,
+    reading = R.string.contactsadv_import_reading,
+    unreadable = R.string.contactsadv_import_read_failed,
+    none = R.string.contactsadv_import_none,
+    failed = R.string.design2_import_failed_body
+)
+
+private val SimTexts = ImportTexts(
+    title = R.string.contacts_import_sim,
+    again = R.string.contacts_import_sim_again,
+    idle = R.string.contacts_import_sim_failed_body,
+    reading = R.string.contacts_import_sim_reading,
+    unreadable = R.string.contacts_import_sim_unreadable,
+    none = R.string.contacts_import_sim_none,
+    failed = R.string.contacts_import_sim_failed_body
+)
+
+/** Adds the contacts of a file, [file] or the one the user chooses, or with [fromSim] those of the SIM cards. */
 @Composable
-fun VCardImportScreen(onClose: () -> Unit, file: Uri? = null) {
+fun VCardImportScreen(onClose: () -> Unit, file: Uri? = null, fromSim: Boolean = false) {
     PermissionGate(
         permissions = listOf(Manifest.permission.READ_CONTACTS, Manifest.permission.WRITE_CONTACTS),
         rationale = stringResource(R.string.contacts_permission_rationale),
         buttonLabel = stringResource(R.string.contacts_permission_button),
         icon = Icons.Filled.UploadFile
     ) {
-        VCardImportContentScreen(onClose, file)
+        VCardImportContentScreen(onClose, file, fromSim)
     }
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun VCardImportContentScreen(onClose: () -> Unit, file: Uri?, viewModel: VCardImportViewModel = hiltViewModel()) {
+private fun VCardImportContentScreen(onClose: () -> Unit, file: Uri?, fromSim: Boolean, viewModel: VCardImportViewModel = hiltViewModel()) {
+    val texts = if (fromSim) SimTexts else FileTexts
     val state by viewModel.state.collectAsStateWithLifecycle()
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) viewModel.load(uri)
     }
-    val pick = UiAction(stringResource(R.string.contactsadv_import_pick)) { picker.launch(VCARD_PICKER_TYPES) }
-    // Read the file another app gave, or open the picker straight away the first time; the buttons below reopen it.
+    val start = { if (fromSim) viewModel.loadSim() else picker.launch(VCARD_PICKER_TYPES) }
+    val pick = UiAction(stringResource(texts.again)) { start() }
+    // Read the SIM or the file another app gave, or open the picker straight away the first time; the buttons below reopen it.
     LaunchedEffect(Unit) {
         if (!viewModel.pickerOpened) {
             viewModel.pickerOpened = true
-            if (file != null) viewModel.load(file) else picker.launch(VCARD_PICKER_TYPES)
+            if (file != null) viewModel.load(file) else start()
         }
     }
 
-    ScreenScaffold(title = stringResource(R.string.contactsadv_import_title), onBack = onClose) { padding ->
+    ScreenScaffold(title = stringResource(texts.title), onBack = onClose) { padding ->
         Box(Modifier.padding(padding).fillMaxSize()) {
             when (val current = state) {
                 ImportState.Idle -> Centered {
                     EmptyState(
                         icon = Icons.Filled.UploadFile,
-                        title = stringResource(R.string.contactsadv_import_title),
-                        body = stringResource(R.string.design2_import_idle_body),
+                        title = stringResource(texts.title),
+                        body = stringResource(texts.idle),
                         action = pick
                     )
                 }
-                ImportState.Reading -> Centered { Busy(R.string.contactsadv_import_reading) }
+                ImportState.Reading -> Centered { Busy(texts.reading) }
                 ImportState.Importing -> Centered { Busy(R.string.contactsadv_import_importing) }
                 is ImportState.Failed -> Centered {
                     EmptyState(
                         icon = Icons.Filled.ErrorOutline,
-                        title = stringResource(if (current.unreadable) R.string.contactsadv_import_read_failed else R.string.contactsadv_import_none),
-                        body = stringResource(R.string.design2_import_failed_body),
+                        title = stringResource(if (current.unreadable) texts.unreadable else texts.none),
+                        body = stringResource(texts.failed),
                         action = pick
                     )
                 }

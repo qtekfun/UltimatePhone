@@ -1,0 +1,4 @@
+- Favorites widget: touch one and the keypad opens with the number written.
+- A long press on the icons offers "New contact" and, on the phone's, your first favorites.
+- Import the contacts kept on the SIM.
+- The names under the icons follow the language of the phone.

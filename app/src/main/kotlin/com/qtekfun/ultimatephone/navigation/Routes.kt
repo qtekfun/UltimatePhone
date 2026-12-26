@@ -26,7 +26,10 @@ fun dialerRoute(number: String? = null): String = if (number.isNullOrBlank()) "d
 
 /** Opens the dialer with [number] typed in, for example from "Call" buttons that want to confirm the SIM. */
 fun NavController.openDialer(number: String?) {
+    // On the keypad already, a new one takes its place: the same number again would otherwise change nothing.
+    val onKeypad = currentDestination?.route == DIALER_ROUTE_PATTERN
     navigate(dialerRoute(number)) {
+        if (onKeypad) popUpTo(DIALER_ROUTE_PATTERN) { inclusive = true }
         launchSingleTop = true
     }
 }

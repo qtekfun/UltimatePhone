@@ -28,6 +28,9 @@ class MainActivity : ComponentActivity() {
     private var dialNumber by mutableStateOf<String?>(null)
     private var whyNumber by mutableStateOf<String?>(null)
 
+    /** Counts the numbers handed over, so that the same one (a favorite touched twice) is written again. */
+    private var dialRequests by mutableIntStateOf(0)
+
     /** Counts the requests to show the call history, so each one opens it even when the previous one already did. */
     private var historyRequests by mutableIntStateOf(0)
 
@@ -43,6 +46,7 @@ class MainActivity : ComponentActivity() {
             UltimatePhoneTheme(mode = prefs.themeMode, useSystemColors = prefs.useSystemColors) {
                 AppNavHost(
                     initialDialNumber = dialNumber,
+                    dialRequests = dialRequests,
                     whyFlaggedNumber = whyNumber,
                     onWhyFlaggedHandled = { whyNumber = null },
                     historyRequests = historyRequests
@@ -54,6 +58,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         dialNumber = numberFrom(intent)
+        dialRequests++
         WhyFlaggedLink.consume(intent)?.let { whyNumber = it }
         if (opensHistory(intent)) historyRequests++
     }

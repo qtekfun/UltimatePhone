@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What a long press on either icon offers, besides the favorites that FavoritesPublisher adds to the phone's. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="new_contact"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_new_contact"
+        android:shortcutShortLabel="@string/shortcut_new_contact">
+        <intent
+            android:action="android.intent.action.INSERT"
+            android:mimeType="vnd.android.cursor.dir/contact"
+            android:targetClass="com.qtekfun.ultimatephone.contacts.ContactRequestActivity"
+            android:targetPackage="@string/application_id" />
+    </shortcut>
+</shortcuts>

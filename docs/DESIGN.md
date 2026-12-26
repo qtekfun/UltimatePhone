@@ -49,6 +49,10 @@ Material 3 Expressive as shipped in `material3` 1.5: `LargeFlexibleTopAppBar` (t
 `ChoiceChip`), avatars in `MaterialShapes`, and the theme's springs for every screen change. In a `SettingsGroup` each row stands on
 a card of its own with a 2 dp gap (`SegmentedColumn`). With "Remove animations" on, nothing moves.
 
+Contacts: the favourites are a strip of large avatars above the list; the add button is a `FloatingActionButtonMenu`; a contact opens
+with a 152 dp avatar and a row of action buttons (`ContactActions`, only the ones it has data for, two by two with large text); the
+editor shows only the fields in use and offers the others as buttons (`ExtraField`).
+
 ## 3. Type, shape, spacing
 
 Type is the Material 3 scale on the platform font, one step heavier (`Type.kt`). Text is always `sp`; boxes holding text use

@@ -71,4 +71,57 @@
     <string name="contacts_pick_no_email">This contact has no e-mail</string>
     <string name="contacts_pick_new">Create new contact</string>
     <string name="contacts_add_to_title">Add to contact</string>
+    <string name="contacts_add_menu">Add</string>
+    <string name="contacts_add_menu_open">Menu open</string>
+    <string name="contacts_add_menu_closed">Menu closed</string>
+    <string name="contacts_import_file">Import a file</string>
+    <string name="contacts_delete_selected">Delete selected contacts</string>
+    <string name="contacts_delete_message">They will be removed from this phone and from the accounts they are synced with.</string>
+    <string name="contacts_delete_failed">Some contacts could not be deleted</string>
+    <string name="contact_action_call">Call</string>
+    <string name="contact_action_message">Message</string>
+    <string name="contact_action_email">Email</string>
+    <string name="contact_action_map">Map</string>
+    <string name="contact_action_failed">No app can open this</string>
+    <string name="contact_message_to">Send a message to %1$s</string>
+    <string name="contact_map_open">Show on the map</string>
+    <string name="contact_website_open">Open the website</string>
+    <string name="contact_section_reach">Phone and email</string>
+    <string name="contact_section_more">More details</string>
+    <string name="edit_nickname">Nickname</string>
+    <string name="edit_job_title">Job title</string>
+    <string name="edit_field_work">Company</string>
+    <string name="edit_field_date">Date</string>
+    <string name="edit_address">Address</string>
+    <string name="edit_website">Website</string>
+    <string name="edit_section_addresses">Addresses</string>
+    <string name="edit_section_websites">Websites</string>
+    <string name="edit_section_dates">Dates</string>
+    <string name="edit_add_address">Add address</string>
+    <string name="edit_add_website">Add website</string>
+    <string name="edit_add_date">Add date</string>
+    <string name="edit_remove_address">Remove address</string>
+    <string name="edit_remove_website">Remove website</string>
+    <string name="edit_remove_date">Remove date</string>
+    <string name="edit_type_address">Address type: %1$s</string>
+    <string name="edit_type_date">Date type: %1$s</string>
+    <string name="edit_date_choose">Choose a date</string>
+    <string name="edit_add_fields">Add more details</string>
+    <string name="edit_photo_add">Add photo</string>
+    <string name="edit_photo_change">Change photo</string>
+    <string name="edit_photo_remove">Remove photo</string>
+    <string name="edit_photo_failed">This picture could not be read</string>
+    <string name="label_anniversary">Anniversary</string>
+    <plurals name="contacts_people">
+        <item quantity="one">%d person</item>
+        <item quantity="other">%d people</item>
+    </plurals>
+    <plurals name="contacts_deleted">
+        <item quantity="one">%d contact deleted</item>
+        <item quantity="other">%d contacts deleted</item>
+    </plurals>
+    <plurals name="contacts_delete_title">
+        <item quantity="one">Delete %d contact?</item>
+        <item quantity="other">Delete %d contacts?</item>
+    </plurals>
 </resources>

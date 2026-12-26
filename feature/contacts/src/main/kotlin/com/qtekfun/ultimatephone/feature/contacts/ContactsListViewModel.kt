@@ -29,11 +29,15 @@ sealed interface ContactsListState {
     data class Ready(val content: ContactListContent, val totalContacts: Int) : ContactsListState
 }
 
-/** Outcome of an export, shown once as a message. */
-sealed interface ExportResult {
-    data class Done(val count: Int) : ExportResult
+/** Outcome of an export or of deleting several contacts, shown once as a message. */
+sealed interface ListMessage {
+    data class Exported(val count: Int) : ListMessage
 
-    data object Failed : ExportResult
+    data object ExportFailed : ListMessage
+
+    data class Deleted(val count: Int) : ListMessage
+
+    data object DeleteFailed : ListMessage
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -70,11 +74,11 @@ class ContactsListViewModel @Inject constructor(private val contacts: ContactsMa
 
     private val _selection = MutableStateFlow<Set<String>>(emptySet())
 
-    /** Lookup keys of the contacts picked for export; empty outside selection mode. */
+    /** Lookup keys of the contacts picked for export or to be deleted; empty outside selection mode. */
     val selection: StateFlow<Set<String>> = _selection
 
-    private val _exportResults = Channel<ExportResult>(Channel.BUFFERED)
-    val exportResults = _exportResults.receiveAsFlow()
+    private val _messages = Channel<ListMessage>(Channel.BUFFERED)
+    val messages = _messages.receiveAsFlow()
 
     private var pendingExport: List<String>? = null
     private var pendingAll = false
@@ -108,8 +112,18 @@ class ContactsListViewModel @Inject constructor(private val contacts: ContactsMa
         if (!all && keys.isNullOrEmpty()) return
         viewModelScope.launch {
             val count = transfer.export(if (all) null else keys, uri)
-            _exportResults.send(if (count < 0) ExportResult.Failed else ExportResult.Done(count))
+            _messages.send(if (count < 0) ListMessage.ExportFailed else ListMessage.Exported(count))
             if (!all) clearSelection()
+        }
+    }
+
+    /** Deletes the picked contacts. The ones that could not be deleted stay picked. */
+    fun deleteSelected() {
+        val keys = _selection.value
+        viewModelScope.launch {
+            val deleted = keys.filterTo(HashSet()) { contacts.deleteContact(it) }
+            _selection.update { it - deleted }
+            _messages.send(if (deleted.size == keys.size) ListMessage.Deleted(deleted.size) else ListMessage.DeleteFailed)
         }
     }
 

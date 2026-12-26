@@ -1,5 +1,6 @@
 package com.qtekfun.ultimatephone.feature.contacts
 
+import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -11,6 +12,7 @@ import com.qtekfun.ultimatephone.core.contacts.DraftError
 import com.qtekfun.ultimatephone.core.contacts.DraftValidation
 import com.qtekfun.ultimatephone.core.contacts.LabelTypes
 import com.qtekfun.ultimatephone.core.contacts.LabeledValue
+import com.qtekfun.ultimatephone.core.contacts.PhotoEdit
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.channels.Channel
@@ -30,11 +32,32 @@ data class ContactEditState(
     val accounts: List<ContactAccount> = listOf(ContactAccount.LOCAL),
     val saving: Boolean = false,
     val validationError: DraftError? = null,
-    val saveFailed: Boolean = false
-)
+    val saveFailed: Boolean = false,
+    /** The stored photo; what the user does with it is in the draft. */
+    val photoUri: String? = null,
+    val photoFailed: Boolean = false,
+    /** Single fields without a value that the user asked for with the "add" buttons. */
+    val opened: Set<ExtraField> = emptySet()
+) {
+    /** Fields that are on screen: the ones with something in them and the ones the user opened. */
+    fun shows(field: ExtraField): Boolean = field in opened || when (field) {
+        ExtraField.NICKNAME -> draft.nickname.isNotEmpty() || original.nickname.isNotEmpty()
+        ExtraField.WORK -> listOf(draft.organization, draft.jobTitle, original.organization, original.jobTitle).any { it.isNotEmpty() }
+        ExtraField.EMAIL -> draft.emails.isNotEmpty()
+        ExtraField.ADDRESS -> draft.addresses.isNotEmpty()
+        ExtraField.WEBSITE -> draft.websites.isNotEmpty()
+        ExtraField.BIRTHDAY -> draft.birthday != null
+        ExtraField.DATE -> draft.dates.isNotEmpty()
+        ExtraField.NOTES -> draft.notes.isNotEmpty() || original.notes.isNotEmpty()
+    }
+}
+
+/** What a contact can have besides a name and a phone number. The editor shows them only when they are used. */
+enum class ExtraField { EMAIL, WORK, ADDRESS, BIRTHDAY, NICKNAME, WEBSITE, DATE, NOTES }
 
 @HiltViewModel
-class ContactEditViewModel @Inject constructor(savedState: SavedStateHandle, private val contacts: ContactsManager) : ViewModel() {
+class ContactEditViewModel @Inject constructor(savedState: SavedStateHandle, private val contacts: ContactsManager, private val photos: ContactPhotoReader) :
+    ViewModel() {
     private val lookupKey: String = savedState.get<String>(ARG_LOOKUP_KEY).orEmpty()
     private val prefilledNumber: String = savedState.get<String>(ARG_NUMBER).orEmpty()
 
@@ -59,12 +82,20 @@ class ContactEditViewModel @Inject constructor(savedState: SavedStateHandle, pri
             val draft = prefill.applyTo(ContactDraft(phones = given)).ensureOnePhone()
             _state.update { it.copy(draft = draft, accounts = accounts, loading = false) }
         } else {
-            val stored = contacts.getContact(lookupKey)?.toDraft()
+            val detail = contacts.getContact(lookupKey)
+            val stored = detail?.toDraft()
             _state.update {
-                if (stored == null) {
+                if (detail == null || stored == null) {
                     it.copy(loading = false, missing = true)
                 } else {
-                    it.copy(draft = prefill.applyTo(stored).ensureOnePhone(), original = stored, accounts = accounts, loading = false, isNew = false)
+                    it.copy(
+                        draft = prefill.applyTo(stored).ensureOnePhone(),
+                        original = stored,
+                        photoUri = detail.photoUri,
+                        accounts = accounts,
+                        loading = false,
+                        isNew = false
+                    )
                 }
             }
         }
@@ -72,11 +103,37 @@ class ContactEditViewModel @Inject constructor(savedState: SavedStateHandle, pri
 
     private fun ContactDraft.ensureOnePhone() = if (phones.isEmpty()) copy(phones = listOf(LabeledValue("", LabelTypes.MOBILE))) else this
 
-    private fun edit(change: (ContactDraft) -> ContactDraft) = _state.update { it.copy(draft = change(it.draft), validationError = null, saveFailed = false) }
+    private fun edit(change: (ContactDraft) -> ContactDraft) = _state.update {
+        it.copy(draft = change(it.draft), validationError = null, saveFailed = false, photoFailed = false)
+    }
 
     fun setName(value: String) = edit { it.copy(name = value) }
 
     fun setOrganization(value: String) = edit { it.copy(organization = value) }
+
+    fun setJobTitle(value: String) = edit { it.copy(jobTitle = value) }
+
+    fun setNickname(value: String) = edit { it.copy(nickname = value) }
+
+    fun removePhoto() = edit { it.copy(photo = if (_state.value.photoUri == null) PhotoEdit.Keep else PhotoEdit.Remove) }
+
+    fun choosePhoto(uri: Uri) {
+        viewModelScope.launch {
+            val photo = photos.read(uri)
+            if (photo == null) _state.update { it.copy(photoFailed = true) } else edit { it.copy(photo = PhotoEdit.Replace(photo)) }
+        }
+    }
+
+    /** Puts [field] on screen, with a first empty value when it can have several. */
+    fun open(field: ExtraField) {
+        when (field) {
+            ExtraField.EMAIL -> addEmail()
+            ExtraField.ADDRESS -> addAddress()
+            ExtraField.WEBSITE -> addWebsite()
+            ExtraField.DATE -> addDate()
+            else -> _state.update { it.copy(opened = it.opened + field) }
+        }
+    }
 
     fun setNotes(value: String) = edit { it.copy(notes = value) }
 
@@ -88,13 +145,33 @@ class ContactEditViewModel @Inject constructor(savedState: SavedStateHandle, pri
 
     fun addPhone() = edit { it.copy(phones = it.phones + LabeledValue("", LabelTypes.MOBILE)) }
 
-    fun removePhone(index: Int) = edit { it.copy(phones = it.phones.filterIndexed { i, _ -> i != index }) }
+    fun removePhone(index: Int) = edit { it.copy(phones = it.phones.without(index)) }
 
     fun setEmail(index: Int, value: LabeledValue) = edit { it.copy(emails = it.emails.replaced(index, value)) }
 
     fun addEmail() = edit { it.copy(emails = it.emails + LabeledValue("", LabelTypes.EMAIL_HOME)) }
 
-    fun removeEmail(index: Int) = edit { it.copy(emails = it.emails.filterIndexed { i, _ -> i != index }) }
+    fun removeEmail(index: Int) = edit { it.copy(emails = it.emails.without(index)) }
+
+    fun setAddress(index: Int, value: LabeledValue) = edit { it.copy(addresses = it.addresses.replaced(index, value)) }
+
+    fun addAddress() = edit { it.copy(addresses = it.addresses + LabeledValue("", LabelTypes.ADDRESS_HOME)) }
+
+    fun removeAddress(index: Int) = edit { it.copy(addresses = it.addresses.without(index)) }
+
+    fun setWebsite(index: Int, value: LabeledValue) = edit { it.copy(websites = it.websites.replaced(index, value)) }
+
+    fun addWebsite() = edit { it.copy(websites = it.websites + LabeledValue("", LabelTypes.WEBSITE_HOMEPAGE)) }
+
+    fun removeWebsite(index: Int) = edit { it.copy(websites = it.websites.without(index)) }
+
+    fun setDate(index: Int, value: LabeledValue) = edit { it.copy(dates = it.dates.replaced(index, value)) }
+
+    fun addDate() = edit { it.copy(dates = it.dates + LabeledValue("", LabelTypes.DATE_ANNIVERSARY)) }
+
+    fun removeDate(index: Int) = edit { it.copy(dates = it.dates.without(index)) }
+
+    private fun List<LabeledValue>.without(index: Int) = filterIndexed { i, _ -> i != index }
 
     private fun List<LabeledValue>.replaced(index: Int, value: LabeledValue) = mapIndexed { i, old -> if (i == index) value else old }
 

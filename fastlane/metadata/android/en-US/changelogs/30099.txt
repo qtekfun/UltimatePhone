@@ -1,0 +1,3 @@
+- Contacts keep more: photo, nickname, job title, addresses, websites and other dates. The editor shows only what each contact uses and adds the rest with a tap.
+- A contact opens with a large photo and buttons to call, message, email or see the address on a map.
+- Favorites at the top of the list, a menu to add a contact, a group or a file, and several contacts deleted at once.

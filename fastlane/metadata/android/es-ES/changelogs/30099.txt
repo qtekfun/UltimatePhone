@@ -1,0 +1,3 @@
+- Los contactos guardan más: foto, apodo, cargo, direcciones, webs y otras fechas. El editor solo muestra lo que usa cada contacto y añade el resto con un toque.
+- Un contacto se abre con la foto grande y botones para llamar, escribir, enviar un correo o ver la dirección en el mapa.
+- Favoritos arriba de la lista, un menú para añadir un contacto, un grupo o un archivo, y borrado de varios contactos a la vez.

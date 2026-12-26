@@ -126,5 +126,5 @@ Each entry: what the spec says, what reality requires, what was done instead.
   `ContactsActivity` has its own task and a launcher alias (`ContactsLauncher`) that Settings turns on and off;
   `ContactRequestActivity` serves the contact intents of other apps in their own task.
 - **Limits:** Android has no "default contacts app" role: the system asks which app to use the first time. Of the data an app
-  can send for a new contact, only what the editor can show is used (name, company, notes, phones and e-mails); the rest
-  (postal address, job title, chat accounts) is ignored until the editor has those fields.
+  can send for a new contact, only what the editor can show is used (name, company, job title, notes, phones,
+  e-mails, postal addresses and websites); the rest (chat accounts) is ignored.

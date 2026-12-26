@@ -2,10 +2,14 @@ package com.qtekfun.ultimatephone.core.contacts
 
 import android.provider.ContactsContract.CommonDataKinds.Email
 import android.provider.ContactsContract.CommonDataKinds.Event
+import android.provider.ContactsContract.CommonDataKinds.Nickname
 import android.provider.ContactsContract.CommonDataKinds.Note
 import android.provider.ContactsContract.CommonDataKinds.Organization
 import android.provider.ContactsContract.CommonDataKinds.Phone
+import android.provider.ContactsContract.CommonDataKinds.Photo
 import android.provider.ContactsContract.CommonDataKinds.StructuredName
+import android.provider.ContactsContract.CommonDataKinds.StructuredPostal
+import android.provider.ContactsContract.CommonDataKinds.Website
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -126,5 +130,64 @@ class ContactChangesTest {
             listOf(RowChange.Insert(DataRow(Note.CONTENT_ITEM_TYPE, mapOf(Note.NOTE to "Vigo")))),
             changes(stored.filter { it.id != 6L }) { it.copy(notes = "Vigo") }
         )
+    }
+
+    @Test
+    fun `the job title shares the row of the company and each is written alone`() {
+        val rows = stored.map { if (it.id == 5L) it.copy(hasMore = false, jobTitle = "Buyer") else it }
+        val before = original.copy(jobTitle = "Buyer")
+        fun edit(change: (ContactDraft) -> ContactDraft) = ContactChanges.of(before, change(before), rows)
+        assertEquals(listOf(RowChange.Update(5, mapOf(Organization.TITLE to "Chef"))), edit { it.copy(jobTitle = "Chef") })
+        assertEquals(listOf(RowChange.Update(5, mapOf(Organization.COMPANY to null))), edit { it.copy(organization = "") })
+        assertEquals(listOf(RowChange.Delete(5)), edit { it.copy(organization = "", jobTitle = "") })
+        assertEquals(
+            listOf(RowChange.Insert(DataRow(Organization.CONTENT_ITEM_TYPE, mapOf(Organization.TITLE to "Chef")))),
+            ContactChanges.of(ContactDraft(), ContactDraft(jobTitle = "Chef"), emptyList())
+        )
+    }
+
+    @Test
+    fun `addresses, websites and dates change row by row and the birthday is not one of the dates`() {
+        val home = LabeledValue("Calle Mayor 1", LabelTypes.ADDRESS_HOME, rowId = 10)
+        val web = LabeledValue("casa.test", LabelTypes.WEBSITE_HOMEPAGE, rowId = 11)
+        val wedding = LabeledValue("2015-06-01", LabelTypes.DATE_ANNIVERSARY, rowId = 7)
+        val before = original.copy(addresses = listOf(home), websites = listOf(web), dates = listOf(wedding))
+        val rows = stored + StoredRow(10, StructuredPostal.CONTENT_ITEM_TYPE, home.value) + StoredRow(11, Website.CONTENT_ITEM_TYPE, web.value)
+        val after = before.copy(addresses = listOf(home.copy(value = "Calle Menor 2")), websites = emptyList(), dates = emptyList())
+        assertEquals(emptyList<RowChange>(), ContactChanges.of(before, before, rows))
+        assertEquals(
+            listOf(
+                RowChange.Update(
+                    10,
+                    mapOf(
+                        StructuredPostal.FORMATTED_ADDRESS to "Calle Menor 2",
+                        StructuredPostal.TYPE to LabelTypes.ADDRESS_HOME,
+                        StructuredPostal.LABEL to null
+                    )
+                ),
+                RowChange.Delete(11),
+                RowChange.Delete(7)
+            ),
+            ContactChanges.of(before, after, rows)
+        )
+    }
+
+    @Test
+    fun `a nickname is added`() {
+        assertEquals(
+            listOf(RowChange.Insert(DataRow(Nickname.CONTENT_ITEM_TYPE, mapOf(Nickname.TYPE to Nickname.TYPE_DEFAULT, Nickname.NAME to "Anita")))),
+            changes { it.copy(nickname = "Anita") }
+        )
+    }
+
+    @Test
+    fun `the photo is kept, replaced or removed`() {
+        val rows = stored + StoredRow(12, Photo.CONTENT_ITEM_TYPE, null)
+        val new = VCardPhoto(byteArrayOf(1, 2, 3))
+        val values = mapOf(Photo.PHOTO to new.bytes, Photo.IS_SUPER_PRIMARY to 1)
+        assertEquals(emptyList<RowChange>(), changes(rows) { it.copy(photo = PhotoEdit.Keep) })
+        assertEquals(listOf(RowChange.Delete(12)), changes(rows) { it.copy(photo = PhotoEdit.Remove) })
+        assertEquals(listOf(RowChange.Update(12, values)), changes(rows) { it.copy(photo = PhotoEdit.Replace(new)) })
+        assertEquals(listOf(RowChange.Insert(DataRow(Photo.CONTENT_ITEM_TYPE, values))), changes { it.copy(photo = PhotoEdit.Replace(new)) })
     }
 }

@@ -41,6 +41,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,14 +61,15 @@ import com.qtekfun.ultimatephone.core.designsystem.PermissionGate
 import com.qtekfun.ultimatephone.core.designsystem.ScreenScaffold
 import com.qtekfun.ultimatephone.core.designsystem.Spacing
 
+/** The groups; [createNow] opens it with the dialog for a new one. */
 @Composable
-fun GroupsScreen(onBack: () -> Unit) {
+fun GroupsScreen(onBack: () -> Unit, createNow: Boolean = false) {
     PermissionGate(
         permissions = listOf(Manifest.permission.READ_CONTACTS, Manifest.permission.WRITE_CONTACTS),
         rationale = stringResource(R.string.contacts_permission_rationale),
         buttonLabel = stringResource(R.string.contacts_permission_button)
     ) {
-        GroupsContentScreen(onBack)
+        GroupsContentScreen(onBack, createNow)
     }
 }
 
@@ -82,10 +84,15 @@ private sealed interface GroupDialog {
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun GroupsContentScreen(onBack: () -> Unit, viewModel: GroupsViewModel = hiltViewModel()) {
+private fun GroupsContentScreen(onBack: () -> Unit, createNow: Boolean, viewModel: GroupsViewModel = hiltViewModel()) {
     val groups by viewModel.groups.collectAsStateWithLifecycle()
     val state by viewModel.state.collectAsStateWithLifecycle()
     var dialog by remember { mutableStateOf<GroupDialog?>(null) }
+    var askNow by rememberSaveable { mutableStateOf(createNow) }
+    LaunchedEffect(Unit) {
+        if (askNow) dialog = GroupDialog.Create
+        askNow = false
+    }
     val snackbar = remember { SnackbarHostState() }
     val failedText = stringResource(R.string.contactsadv_groups_failed)
     LaunchedEffect(state.failed) {

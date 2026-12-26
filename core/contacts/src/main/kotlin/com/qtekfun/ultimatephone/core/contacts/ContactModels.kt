@@ -24,12 +24,25 @@ object LabelTypes {
     const val EMAIL_OTHER = 3
     const val EMAIL_MOBILE = 4
 
+    // Postal addresses.
+    const val ADDRESS_HOME = 1
+    const val ADDRESS_WORK = 2
+    const val ADDRESS_OTHER = 3
+
+    // Web addresses have no visible type: the platform names them, but nobody chooses one.
+    const val WEBSITE_HOMEPAGE = 1
+
+    // Dates other than the birthday.
+    const val DATE_ANNIVERSARY = 1
+    const val DATE_OTHER = 2
+
     val PHONE_CHOICES = listOf(MOBILE, HOME, WORK, MAIN, OTHER)
     val EMAIL_CHOICES = listOf(EMAIL_HOME, EMAIL_WORK, EMAIL_MOBILE, EMAIL_OTHER)
 }
 
 /**
- * A phone number or an e-mail address with its type. [customLabel] is only meaningful when [type] is [LabelTypes.CUSTOM].
+ * A phone number, an e-mail or postal address, a web address or a date (as ContactsContract writes it) with its
+ * type. [customLabel] is only meaningful when [type] is [LabelTypes.CUSTOM].
  * [rowId] is the stored row it was read from, so that an edit changes that row; null for a value the user is adding.
  */
 data class LabeledValue(val value: String, val type: Int, val customLabel: String? = null, val rowId: Long? = null)
@@ -61,7 +74,7 @@ data class ContactDate(val year: Int?, val month: Int, val day: Int) {
     }
 }
 
-/** A phone or e-mail row of a stored contact; [rawContactId] says which underlying (account) contact owns it. */
+/** A row of a stored contact with a [LabeledValue]; [rawContactId] says which underlying (account) contact owns it. */
 data class StoredValue(val value: LabeledValue, val typeLabel: String, val rawContactId: Long)
 
 /** Everything the detail screen shows. */
@@ -72,8 +85,13 @@ data class ContactDetail(
     /** The stored name of the primary raw contact; empty when the contact has none and [displayName] is, say, a phone number. */
     val editableName: String,
     val organization: String,
+    val jobTitle: String = "",
+    val nickname: String = "",
     val phones: List<StoredValue>,
     val emails: List<StoredValue>,
+    val addresses: List<StoredValue> = emptyList(),
+    val websites: List<StoredValue> = emptyList(),
+    val dates: List<StoredValue> = emptyList(),
     val birthday: ContactDate?,
     val notes: String,
     val photoUri: String?,
@@ -89,20 +107,36 @@ data class ContactDetail(
     fun toDraft(): ContactDraft = ContactDraft(
         lookupKey = lookupKey,
         name = editableName,
-        phones = phones.filter { it.rawContactId == primaryRawContactId }.map { it.value },
-        emails = emails.filter { it.rawContactId == primaryRawContactId }.map { it.value },
+        phones = phones.owned(),
+        emails = emails.owned(),
+        addresses = addresses.owned(),
+        websites = websites.owned(),
+        dates = dates.owned(),
         birthday = birthday,
         notes = notes,
         organization = organization,
+        jobTitle = jobTitle,
+        nickname = nickname,
         account = account ?: ContactAccount.LOCAL
     )
+
+    private fun List<StoredValue>.owned() = filter { it.rawContactId == primaryRawContactId }.map { it.value }
+}
+
+/** What an edit does with the photo. */
+sealed interface PhotoEdit {
+    data object Keep : PhotoEdit
+
+    data object Remove : PhotoEdit
+
+    data class Replace(val photo: VCardPhoto) : PhotoEdit
 }
 
 /** Why a draft cannot be saved. */
 enum class DraftError { NAME_OR_PHONE_REQUIRED }
 
 sealed interface DraftValidation {
-    /** [draft] is trimmed and has its blank phones and e-mails removed. */
+    /** [draft] is trimmed and has its blank values removed. */
     data class Valid(val draft: ContactDraft) : DraftValidation
 
     data class Invalid(val error: DraftError) : DraftValidation
@@ -114,9 +148,16 @@ data class ContactDraft(
     val name: String = "",
     val phones: List<LabeledValue> = emptyList(),
     val emails: List<LabeledValue> = emptyList(),
+    val addresses: List<LabeledValue> = emptyList(),
+    val websites: List<LabeledValue> = emptyList(),
     val birthday: ContactDate? = null,
+    /** Dates other than the birthday. */
+    val dates: List<LabeledValue> = emptyList(),
     val notes: String = "",
     val organization: String = "",
+    val jobTitle: String = "",
+    val nickname: String = "",
+    val photo: PhotoEdit = PhotoEdit.Keep,
     val account: ContactAccount = ContactAccount.LOCAL
 ) {
     fun validate(): DraftValidation {
@@ -124,8 +165,13 @@ data class ContactDraft(
             name = name.trim(),
             phones = phones.mapNotNull { it.cleaned() },
             emails = emails.mapNotNull { it.cleaned() },
+            addresses = addresses.mapNotNull { it.cleaned() },
+            websites = websites.mapNotNull { it.cleaned() },
+            dates = dates.mapNotNull { it.cleaned() },
             notes = notes.trim(),
-            organization = organization.trim()
+            organization = organization.trim(),
+            jobTitle = jobTitle.trim(),
+            nickname = nickname.trim()
         )
         return if (cleaned.name.isEmpty() && cleaned.phones.isEmpty()) {
             DraftValidation.Invalid(DraftError.NAME_OR_PHONE_REQUIRED)

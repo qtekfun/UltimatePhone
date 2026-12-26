@@ -27,8 +27,11 @@ for LOCALE in en-US es-ES; do
   done
   # A fictional contact for the list and the call lookup (the emulator starts empty).
   adb shell content insert --uri content://com.android.contacts/raw_contacts --bind account_type:s: --bind account_name:s: || true
-  adb shell content insert --uri content://com.android.contacts/data --bind raw_contact_id:i:1 --bind mimetype:s:vnd.android.cursor.item/name --bind data1:s:"Ana García" || true
+  adb shell content insert --uri content://com.android.contacts/data --bind raw_contact_id:i:1 --bind mimetype:s:vnd.android.cursor.item/name --bind "data1:s:'Ana García'" || true
   adb shell content insert --uri content://com.android.contacts/data --bind raw_contact_id:i:1 --bind mimetype:s:vnd.android.cursor.item/phone_v2 --bind data1:s:+34612345678 || true
+  adb shell content insert --uri content://com.android.contacts/data --bind raw_contact_id:i:1 --bind mimetype:s:vnd.android.cursor.item/email_v2 --bind data1:s:ana@example.org || true
+  adb shell content insert --uri content://com.android.contacts/data --bind raw_contact_id:i:1 --bind mimetype:s:vnd.android.cursor.item/postal-address_v2 --bind "data1:s:'Calle Mayor 1, Madrid'" || true
+  adb shell content update --uri content://com.android.contacts/contacts/1 --bind starred:i:1 || true
 
   adb shell am start -n "$PKG/com.qtekfun.ultimatephone.MainActivity" > /dev/null
   sleep 7
@@ -44,6 +47,12 @@ for LOCALE in en-US es-ES; do
   shot 04_recents
   tap_text '^(Contacts|Contactos)$' 4
   shot 05_contacts
+  tap_text '^(Add|Añadir)$' 2 && { shot 05b_contacts_add; back; }
+  tap_text '^Ana García$' 3 && {
+    shot 05c_contact
+    tap_text '^(Edit|Editar)$' 3 && { shot 05d_contact_edit; back; }
+    back
+  }
   tap_text '^(Settings|Ajustes)$' 3
   shot 06_settings
   tap_text '^(Spam filter|Filtro de spam)' 3 && { shot 07_spam; back; }

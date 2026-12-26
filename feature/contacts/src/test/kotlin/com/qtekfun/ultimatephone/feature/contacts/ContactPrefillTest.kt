@@ -43,4 +43,19 @@ class ContactPrefillTest {
         assertEquals(ContactPrefill(), ContactPrefill.decode(""))
         assertEquals(ContactPrefill(), ContactPrefill.decode("{broken"))
     }
+
+    @Test
+    fun `job title, addresses and websites are taken over`() {
+        val extras = mapOf(
+            "job_title" to "Buyer",
+            "postal" to "Calle Mayor 1",
+            "postal_type" to LabelTypes.ADDRESS_WORK,
+            "data" to listOf(mapOf("mimetype" to "vnd.android.cursor.item/website", "data1" to "casa.test"))
+        )
+        val request = ContactRequests.of(IntentFacts("android.intent.action.INSERT", null, null, extras::get)) as ContactRequest.Create
+        val draft = ContactPrefill.decode(request.prefill.encode()).applyTo(ContactDraft())
+        assertEquals("Buyer", draft.jobTitle)
+        assertEquals(listOf(LabeledValue("Calle Mayor 1", LabelTypes.ADDRESS_WORK)), draft.addresses)
+        assertEquals(listOf(LabeledValue("casa.test", LabelTypes.WEBSITE_HOMEPAGE)), draft.websites)
+    }
 }

@@ -7,7 +7,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 
-/** A phone or e-mail another app wants in a contact. [type] is null when it did not say. */
+/** A phone, e-mail or address another app wants in a contact. [type] is null when it did not say. */
 @Serializable
 data class PrefillValue(val value: String, val type: Int? = null, val label: String? = null)
 
@@ -18,7 +18,10 @@ data class ContactPrefill(
     val organization: String = "",
     val notes: String = "",
     val phones: List<PrefillValue> = emptyList(),
-    val emails: List<PrefillValue> = emptyList()
+    val emails: List<PrefillValue> = emptyList(),
+    val jobTitle: String = "",
+    val addresses: List<PrefillValue> = emptyList(),
+    val websites: List<PrefillValue> = emptyList()
 ) {
     fun encode(): String = if (this == ContactPrefill()) "" else Json.encodeToString(serializer(), this)
 
@@ -26,9 +29,12 @@ data class ContactPrefill(
     fun applyTo(draft: ContactDraft): ContactDraft = draft.copy(
         name = draft.name.ifBlank { name },
         organization = draft.organization.ifBlank { organization },
+        jobTitle = draft.jobTitle.ifBlank { jobTitle },
         notes = draft.notes.ifBlank { notes },
         phones = draft.phones.plusMissing(phones, LabelTypes.MOBILE) { value -> value.filter { it.isDigit() || it == '+' } },
-        emails = draft.emails.plusMissing(emails, LabelTypes.EMAIL_HOME) { it.trim().lowercase() }
+        emails = draft.emails.plusMissing(emails, LabelTypes.EMAIL_HOME) { it.trim().lowercase() },
+        addresses = draft.addresses.plusMissing(addresses, LabelTypes.ADDRESS_HOME) { it.trim().lowercase() },
+        websites = draft.websites.plusMissing(websites, LabelTypes.WEBSITE_HOMEPAGE) { it.trim().lowercase() }
     )
 
     private fun List<LabeledValue>.plusMissing(added: List<PrefillValue>, defaultType: Int, key: (String) -> String): List<LabeledValue> {
@@ -96,6 +102,8 @@ object ContactRequests {
     private val VCARD_TYPES = setOf("text/x-vcard", "text/vcard", "text/directory")
     private const val PHONE_ITEM = "vnd.android.cursor.item/phone_v2"
     private const val EMAIL_ITEM = "vnd.android.cursor.item/email_v2"
+    private const val ADDRESS_ITEM = "vnd.android.cursor.item/postal-address_v2"
+    private const val WEBSITE_ITEM = "vnd.android.cursor.item/website"
 
     fun of(facts: IntentFacts): ContactRequest? = when (facts.action) {
         VIEW, QUICK_CONTACT -> when {
@@ -167,7 +175,10 @@ object ContactRequests {
                 value("email", "email_type"),
                 value("secondary_email", "secondary_email_type"),
                 value("tertiary_email", "tertiary_email_type")
-            ) + rowValues(EMAIL_ITEM)
+            ) + rowValues(EMAIL_ITEM),
+            jobTitle = text("job_title"),
+            addresses = listOfNotNull(value("postal", "postal_type")) + rowValues(ADDRESS_ITEM),
+            websites = rowValues(WEBSITE_ITEM)
         )
     }
 }

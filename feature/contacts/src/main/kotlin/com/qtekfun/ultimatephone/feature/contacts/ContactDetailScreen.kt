@@ -1,12 +1,6 @@
 package com.qtekfun.ultimatephone.feature.contacts
 
 import android.Manifest
-import android.content.ActivityNotFoundException
-import android.content.Context
-import android.content.Intent
-import android.net.Uri
-import android.provider.ContactsContract
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -21,15 +15,20 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Message
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Cake
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Event
+import androidx.compose.material.icons.filled.Face
 import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Notes
 import androidx.compose.material.icons.filled.PersonOff
+import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.AlertDialog
@@ -43,7 +42,6 @@ import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -72,7 +70,7 @@ import com.qtekfun.ultimatephone.core.designsystem.SettingsRow
 import com.qtekfun.ultimatephone.core.designsystem.Spacing
 
 private val GroupModifier = Modifier.padding(horizontal = Spacing.Medium)
-private val DetailAvatarSize = 112.dp
+private val DetailAvatarSize = 152.dp
 
 @Composable
 fun ContactDetailScreen(onBack: () -> Unit, onEdit: (String) -> Unit, onDialFallback: (String) -> Unit) {
@@ -211,87 +209,115 @@ private fun DetailMenu(onExport: () -> Unit, onShare: () -> Unit, onDelete: () -
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun DetailBody(contact: ContactDetail, groups: List<ContactGroupState>, onEditGroups: () -> Unit, onCall: (String) -> Unit) {
-    val context = LocalContext.current
     val name = contact.displayName.ifBlank { stringResource(R.string.contact_unnamed) }
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = Spacing.Large),
         verticalArrangement = Arrangement.spacedBy(Spacing.Medium)
     ) {
-        // The name is the screen title above; the header card shows who it is.
-        Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer, modifier = GroupModifier.fillMaxWidth()) {
-            Column(
-                Modifier.fillMaxWidth().padding(Spacing.Large),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(Spacing.Small)
-            ) {
-                ContactAvatar(name = name, photoUri = contact.photoUri, size = DetailAvatarSize)
-                if (contact.organization.isNotBlank()) {
-                    Text(
-                        contact.organization,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center
-                    )
-                }
-            }
-        }
-
-        if (contact.phones.isNotEmpty()) {
-            SettingsGroup(title = stringResource(R.string.contact_section_phones), modifier = GroupModifier) {
-                contact.phones.forEach { stored ->
-                    val number = stored.value.value
-                    SettingsRow(
-                        title = number,
-                        summary = stored.typeLabel,
-                        icon = Icons.Filled.Call,
-                        onClick = { onCall(number) },
-                        onClickLabel = stringResource(R.string.contact_call, number),
-                        trailing = {}
-                    )
-                }
-            }
-        }
-        if (contact.emails.isNotEmpty()) {
-            SettingsGroup(title = stringResource(R.string.contact_section_emails), modifier = GroupModifier) {
-                contact.emails.forEach { stored ->
-                    val address = stored.value.value
-                    SettingsRow(
-                        title = address,
-                        summary = stored.typeLabel,
-                        icon = Icons.Filled.Email,
-                        onClick = { sendEmail(context, address) },
-                        onClickLabel = stringResource(R.string.contact_email_to, address),
-                        trailing = {}
-                    )
-                }
-            }
-        }
-        contact.birthday?.let { birthday ->
-            SettingsGroup(title = stringResource(R.string.contact_section_birthday), modifier = GroupModifier) {
-                SettingsRow(title = birthdayText(context, birthday), icon = Icons.Filled.Cake)
-            }
-        }
-        if (contact.notes.isNotBlank()) {
-            SettingsGroup(title = stringResource(R.string.contact_section_notes), modifier = GroupModifier) {
-                SettingsRow(title = contact.notes, icon = Icons.Filled.Notes)
-            }
-        }
-        contact.account?.let { account ->
-            SettingsGroup(title = stringResource(R.string.contact_section_account), modifier = GroupModifier) {
-                SettingsRow(title = accountText(context, account), icon = Icons.Filled.AccountCircle)
-            }
-        }
-        if (groups.isNotEmpty()) {
-            val joined = groups.filter { it.member }.joinToString(", ") { it.group.title }
-            SettingsGroup(title = stringResource(R.string.contactsadv_detail_groups), modifier = GroupModifier) {
-                SettingsRow(
-                    title = joined.ifEmpty { stringResource(R.string.contactsadv_detail_groups_none) },
-                    icon = Icons.Filled.Groups,
-                    onClick = onEditGroups,
-                    onClickLabel = stringResource(R.string.contactsadv_detail_edit_groups)
+        // The name is the screen title above.
+        Column(
+            GroupModifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(Spacing.Small)
+        ) {
+            ContactAvatar(name = name, photoUri = contact.photoUri, size = DetailAvatarSize)
+            val work = listOf(contact.jobTitle, contact.organization).filter { it.isNotBlank() }.joinToString(" · ")
+            if (work.isNotEmpty()) {
+                Text(
+                    work,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
                 )
             }
         }
+        ContactActions(contact, onCall, GroupModifier)
+
+        if (contact.phones.isNotEmpty() || contact.emails.isNotEmpty()) {
+            SettingsGroup(title = stringResource(R.string.contact_section_reach), modifier = GroupModifier) { ReachRows(contact, onCall) }
+        }
+        SettingsGroup(title = stringResource(R.string.contact_section_more), modifier = GroupModifier) { MoreRows(contact, groups, onEditGroups) }
+    }
+}
+
+@Composable
+private fun ReachRows(contact: ContactDetail, onCall: (String) -> Unit) {
+    val context = LocalContext.current
+    contact.phones.forEach { stored ->
+        val number = stored.value.value
+        SettingsRow(
+            title = number,
+            summary = stored.typeLabel,
+            icon = Icons.Filled.Call,
+            onClick = { onCall(number) },
+            onClickLabel = stringResource(R.string.contact_call, number),
+            trailing = {
+                IconButton(onClick = { sendMessage(context, number) }) {
+                    Icon(Icons.AutoMirrored.Filled.Message, contentDescription = stringResource(R.string.contact_message_to, number))
+                }
+            }
+        )
+    }
+    contact.emails.forEach { stored ->
+        val address = stored.value.value
+        SettingsRow(
+            title = address,
+            summary = stored.typeLabel,
+            icon = Icons.Filled.Email,
+            onClick = { sendEmail(context, address) },
+            onClickLabel = stringResource(R.string.contact_email_to, address),
+            trailing = {}
+        )
+    }
+}
+
+@Composable
+private fun MoreRows(contact: ContactDetail, groups: List<ContactGroupState>, onEditGroups: () -> Unit) {
+    val context = LocalContext.current
+    contact.addresses.forEach { stored ->
+        val address = stored.value.value
+        SettingsRow(
+            title = address,
+            summary = stored.typeLabel,
+            icon = Icons.Filled.Place,
+            onClick = { showOnMap(context, address) },
+            onClickLabel = stringResource(R.string.contact_map_open),
+            trailing = {}
+        )
+    }
+    contact.websites.forEach { stored ->
+        val address = stored.value.value
+        SettingsRow(
+            title = address,
+            summary = stringResource(R.string.edit_website),
+            icon = Icons.Filled.Language,
+            onClick = { openWebsite(context, address) },
+            onClickLabel = stringResource(R.string.contact_website_open),
+            trailing = {}
+        )
+    }
+    contact.birthday?.let {
+        SettingsRow(title = birthdayText(context, it), summary = stringResource(R.string.contact_section_birthday), icon = Icons.Filled.Cake)
+    }
+    contact.dates.forEach { SettingsRow(title = dateText(context, it.value.value), summary = it.typeLabel, icon = Icons.Filled.Event) }
+    if (contact.nickname.isNotBlank()) {
+        SettingsRow(title = contact.nickname, summary = stringResource(R.string.edit_nickname), icon = Icons.Filled.Face)
+    }
+    if (contact.notes.isNotBlank()) {
+        SettingsRow(title = contact.notes, summary = stringResource(R.string.contact_section_notes), icon = Icons.Filled.Notes)
+    }
+    if (groups.isNotEmpty()) {
+        val joined = groups.filter { it.member }.joinToString(", ") { it.group.title }
+        SettingsRow(
+            title = joined.ifEmpty { stringResource(R.string.contactsadv_detail_groups_none) },
+            summary = stringResource(R.string.contactsadv_detail_groups),
+            icon = Icons.Filled.Groups,
+            onClick = onEditGroups,
+            onClickLabel = stringResource(R.string.contactsadv_detail_edit_groups)
+        )
+    }
+    contact.account?.let {
+        SettingsRow(title = accountText(context, it), summary = stringResource(R.string.contact_section_account), icon = Icons.Filled.AccountCircle)
     }
 }
 
@@ -334,28 +360,4 @@ private fun GroupsDialog(groups: List<ContactGroupState>, onToggle: (Long, Boole
             TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = Spacing.MinTarget)) { Text(stringResource(R.string.contactsadv_done)) }
         }
     )
-}
-
-private fun sendEmail(context: Context, address: String) {
-    val intent = Intent(Intent.ACTION_SENDTO, Uri.fromParts("mailto", address, null))
-    try {
-        context.startActivity(intent)
-    } catch (_: ActivityNotFoundException) {
-        Toast.makeText(context, R.string.contact_share_failed, Toast.LENGTH_SHORT).show()
-    }
-}
-
-/** Shares the contact as a vCard straight from the contacts provider, so every field and the photo go along. */
-private fun share(context: Context, lookupKey: String) {
-    val vcard = Uri.withAppendedPath(ContactsContract.Contacts.CONTENT_VCARD_URI, Uri.encode(lookupKey))
-    val send = Intent(Intent.ACTION_SEND).apply {
-        type = ContactsContract.Contacts.CONTENT_VCARD_TYPE
-        putExtra(Intent.EXTRA_STREAM, vcard)
-        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    }
-    try {
-        context.startActivity(Intent.createChooser(send, null))
-    } catch (_: ActivityNotFoundException) {
-        Toast.makeText(context, R.string.contact_share_failed, Toast.LENGTH_SHORT).show()
-    }
 }

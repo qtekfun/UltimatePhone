@@ -10,7 +10,7 @@ class ContactListBuilderTest {
 
     private fun labels(content: ContactListContent) = content.rows.map {
         when (it) {
-            ListRow.FavoritesHeader -> "*"
+            is ListRow.Favorites -> "*" + it.contacts.joinToString { contact -> contact.displayName }
             is ListRow.LetterHeader -> "[${it.letter}]"
             is ListRow.Item -> it.contact.displayName
         }
@@ -38,7 +38,7 @@ class ContactListBuilderTest {
     @Test
     fun `favorites come first and also stay in their letter`() {
         val content = ContactListBuilder.build(listOf(contact("Ana"), contact("Bea", starred = true)), "")
-        assertEquals(listOf("*", "Bea", "[A]", "Ana", "[B]", "Bea"), labels(content))
+        assertEquals(listOf("*Bea", "[A]", "Ana", "[B]", "Bea"), labels(content))
         assertEquals(listOf(ContactListContent.FAVORITES_INDEX, "A", "B"), content.indexLetters)
         assertEquals(0, content.positions[ContactListContent.FAVORITES_INDEX])
         val keys = content.rows.map { it.key }

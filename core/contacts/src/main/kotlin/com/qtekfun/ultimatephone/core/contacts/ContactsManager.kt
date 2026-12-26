@@ -19,8 +19,11 @@ interface ContactsManager :
     /** Creates the contact described by an already validated [draft] in its account; returns its lookup key, or null on failure. */
     suspend fun createContact(draft: ContactDraft): String?
 
-    /** Replaces the editable data of the contact's primary raw contact; the account of the draft is ignored. */
-    suspend fun updateContact(draft: ContactDraft): Boolean
+    /**
+     * Writes to the contact's primary raw contact what changed from [original] (the draft the editor started with) to
+     * [edited] (already validated). Everything else stored in the contact is kept; the account of the drafts is ignored.
+     */
+    suspend fun updateContact(original: ContactDraft, edited: ContactDraft): Boolean
 
     suspend fun deleteContact(lookupKey: String): Boolean
 

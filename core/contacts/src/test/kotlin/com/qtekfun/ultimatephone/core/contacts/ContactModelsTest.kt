@@ -153,12 +153,4 @@ class ContactModelsTest {
         val rows = ContactDataRows.of(ContactDraft(phones = listOf(phone("600111222"))))
         assertEquals(listOf(Phone.CONTENT_ITEM_TYPE), rows.map { it.mimeType })
     }
-
-    @Test
-    fun `replace selection has one placeholder per argument`() {
-        val selection = ContactDataRows.replaceSelection()
-        val args = ContactDataRows.replaceSelectionArgs(42)
-        assertEquals(selection.count { it == '?' }, args.size)
-        assertEquals("42", args.first())
-    }
 }

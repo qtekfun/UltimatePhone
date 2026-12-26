@@ -228,9 +228,9 @@ class SystemContactsRepository private constructor(
         val primary = raws.firstOrNull()
         val builder = DetailBuilder(info, primary)
         val dataUri = Uri.withAppendedPath(uri, Contacts.Data.CONTENT_DIRECTORY)
-        val projection = arrayOf(Data.RAW_CONTACT_ID, Data.MIMETYPE, Data.DATA1, Data.DATA2, Data.DATA3)
+        val projection = arrayOf(Data.RAW_CONTACT_ID, Data.MIMETYPE, Data.DATA1, Data.DATA2, Data.DATA3, Data._ID)
         query(dataUri, projection, null, null, "${Data.RAW_CONTACT_ID} ASC, ${Data._ID} ASC") { c ->
-            while (c.moveToNext()) builder.add(c.getLong(0), c.getString(1), c.getString(2), c.getInt(3), c.getString(4))
+            while (c.moveToNext()) builder.add(c.getLong(0), c.getString(1), c.getString(2), c.getInt(3), c.getString(4), c.getLong(5))
         }
         return builder.build()
     }
@@ -245,18 +245,18 @@ class SystemContactsRepository private constructor(
         private val phones = ArrayList<StoredValue>()
         private val emails = ArrayList<StoredValue>()
 
-        fun add(rawId: Long, mime: String?, data1: String?, type: Int, label: String?) {
+        fun add(rawId: Long, mime: String?, data1: String?, type: Int, label: String?, rowId: Long) {
             val text = data1?.takeIf { it.isNotBlank() } ?: return
             when (mime) {
                 // Merged contacts hold the same number or address in several raw contacts; it is shown once. Rows come in
                 // raw-contact order and the primary raw contact is the first, so the primary's own copy is the one kept.
                 Phone.CONTENT_ITEM_TYPE ->
                     if (phones.none { sameNumber(it.value.value, text) }) {
-                        phones += StoredValue(LabeledValue(text, type, label), Phone.getTypeLabel(appContext.resources, type, label).toString(), rawId)
+                        phones += StoredValue(LabeledValue(text, type, label, rowId), Phone.getTypeLabel(appContext.resources, type, label).toString(), rawId)
                     }
                 Email.CONTENT_ITEM_TYPE ->
                     if (emails.none { it.value.value.trim().equals(text.trim(), ignoreCase = true) }) {
-                        emails += StoredValue(LabeledValue(text, type, label), Email.getTypeLabel(appContext.resources, type, label).toString(), rawId)
+                        emails += StoredValue(LabeledValue(text, type, label, rowId), Email.getTypeLabel(appContext.resources, type, label).toString(), rawId)
                     }
                 StructuredName.CONTENT_ITEM_TYPE -> if (rawId == primary?.id && editableName.isEmpty()) editableName = text
                 Organization.CONTENT_ITEM_TYPE -> if (organization.isEmpty()) organization = text
@@ -357,28 +357,51 @@ class SystemContactsRepository private constructor(
         }
     }
 
-    override suspend fun updateContact(draft: ContactDraft): Boolean {
-        val key = draft.lookupKey
+    override suspend fun updateContact(original: ContactDraft, edited: ContactDraft): Boolean {
+        val key = edited.lookupKey
         if (key == null || !canWrite()) return false
         return withContext(ioDispatcher) {
             guarded("update") {
                 val uri = contactUri(key) ?: return@guarded false
                 val rawId = rawContacts(ContentUris.parseId(uri)).firstOrNull()?.id ?: return@guarded false
-                val ops = ArrayList<ContentProviderOperation>()
-                ops += ContentProviderOperation.newDelete(Data.CONTENT_URI)
-                    .withSelection(ContactDataRows.replaceSelection(), ContactDataRows.replaceSelectionArgs(rawId))
-                    .build()
-                ContactDataRows.of(draft).forEach { row ->
-                    val insert = ContentProviderOperation.newInsert(Data.CONTENT_URI)
-                        .withValue(Data.RAW_CONTACT_ID, rawId)
-                        .withValue(Data.MIMETYPE, row.mimeType)
-                    row.values.forEach { (column, value) -> insert.withValue(column, value) }
-                    ops += insert.build()
-                }
+                val changes = ContactChanges.of(original, edited, storedRows(rawId))
+                if (changes.isEmpty()) return@guarded true
+                val ops = changes.mapTo(ArrayList()) { operation(it, rawId) }
                 resolver.applyBatch(ContactsContract.AUTHORITY, ops)
                 true
             } == true
         }
+    }
+
+    private fun operation(change: RowChange, rawContactId: Long): ContentProviderOperation = when (change) {
+        is RowChange.Insert -> {
+            val insert = ContentProviderOperation.newInsert(Data.CONTENT_URI)
+                .withValue(Data.RAW_CONTACT_ID, rawContactId)
+                .withValue(Data.MIMETYPE, change.row.mimeType)
+            change.row.values.forEach { (column, value) -> insert.withValue(column, value) }
+            insert.build()
+        }
+        is RowChange.Update -> {
+            val update = ContentProviderOperation.newUpdate(ContentUris.withAppendedId(Data.CONTENT_URI, change.rowId))
+            change.values.forEach { (column, value) -> update.withValue(column, value) }
+            update.build()
+        }
+        is RowChange.Delete -> ContentProviderOperation.newDelete(ContentUris.withAppendedId(Data.CONTENT_URI, change.rowId)).build()
+    }
+
+    /** The rows of one raw contact, as [ContactChanges] needs them. A failed read throws nothing away: the update is refused. */
+    private fun storedRows(rawContactId: Long): List<StoredRow> {
+        val projection = arrayOf(Data._ID, Data.MIMETYPE, Data.DATA1, Data.DATA2) + ORGANIZATION_EXTRAS
+        val rows = query(Data.CONTENT_URI, projection, "${Data.RAW_CONTACT_ID}=?", arrayOf(rawContactId.toString()), "${Data._ID} ASC") { c ->
+            buildList {
+                while (c.moveToNext()) {
+                    val mime = c.getString(1).orEmpty()
+                    val more = mime == Organization.CONTENT_ITEM_TYPE && ORGANIZATION_EXTRAS.indices.any { !c.getString(FIRST_EXTRA + it).isNullOrBlank() }
+                    add(StoredRow(c.getLong(0), mime, c.getString(2), if (mime == Event.CONTENT_ITEM_TYPE) c.getInt(3) else 0, more))
+                }
+            }
+        }
+        return requireNotNull(rows) { "contact rows not readable" }
     }
 
     override suspend fun deleteContact(lookupKey: String): Boolean {
@@ -434,5 +457,16 @@ class SystemContactsRepository private constructor(
     private companion object {
         const val TAG = "SystemContacts"
         const val RELOAD_DELAY_MS = 300L
+
+        /** What an organization row can hold besides the company: title, department, job description, symbol, phonetic name, office. */
+        val ORGANIZATION_EXTRAS = arrayOf(
+            Organization.TITLE,
+            Organization.DEPARTMENT,
+            Organization.JOB_DESCRIPTION,
+            Organization.SYMBOL,
+            Organization.PHONETIC_NAME,
+            Organization.OFFICE_LOCATION
+        )
+        const val FIRST_EXTRA = 4
     }
 }

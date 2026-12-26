@@ -22,6 +22,8 @@ import kotlinx.coroutines.launch
 
 data class ContactEditState(
     val draft: ContactDraft = ContactDraft(),
+    /** What is stored, as it was when the editor opened: saving writes only what differs from it. */
+    val original: ContactDraft = ContactDraft(),
     val isNew: Boolean = true,
     val loading: Boolean = true,
     val missing: Boolean = false,
@@ -54,12 +56,12 @@ class ContactEditViewModel @Inject constructor(savedState: SavedStateHandle, pri
             val phone = LabeledValue(prefilledNumber, LabelTypes.MOBILE)
             _state.update { it.copy(draft = ContactDraft(phones = listOf(phone)), accounts = accounts, loading = false) }
         } else {
-            val detail = contacts.getContact(lookupKey)
+            val stored = contacts.getContact(lookupKey)?.toDraft()
             _state.update {
-                if (detail == null) {
+                if (stored == null) {
                     it.copy(loading = false, missing = true)
                 } else {
-                    it.copy(draft = detail.toDraft().ensureOnePhone(), accounts = accounts, loading = false, isNew = false)
+                    it.copy(draft = stored.ensureOnePhone(), original = stored, accounts = accounts, loading = false, isNew = false)
                 }
             }
         }
@@ -101,7 +103,7 @@ class ContactEditViewModel @Inject constructor(savedState: SavedStateHandle, pri
             is DraftValidation.Valid -> {
                 _state.update { it.copy(saving = true, saveFailed = false) }
                 viewModelScope.launch {
-                    val ok = if (current.isNew) contacts.createContact(result.draft) != null else contacts.updateContact(result.draft)
+                    val ok = if (current.isNew) contacts.createContact(result.draft) != null else contacts.updateContact(current.original, result.draft)
                     _state.update { it.copy(saving = false, saveFailed = !ok) }
                     if (ok) _saved.send(Unit)
                 }

@@ -28,8 +28,11 @@ object LabelTypes {
     val EMAIL_CHOICES = listOf(EMAIL_HOME, EMAIL_WORK, EMAIL_MOBILE, EMAIL_OTHER)
 }
 
-/** A phone number or an e-mail address with its type. [customLabel] is only meaningful when [type] is [LabelTypes.CUSTOM]. */
-data class LabeledValue(val value: String, val type: Int, val customLabel: String? = null)
+/**
+ * A phone number or an e-mail address with its type. [customLabel] is only meaningful when [type] is [LabelTypes.CUSTOM].
+ * [rowId] is the stored row it was read from, so that an edit changes that row; null for a value the user is adding.
+ */
+data class LabeledValue(val value: String, val type: Int, val customLabel: String? = null, val rowId: Long? = null)
 
 /** Birthday; [year] is null when the contact only has day and month. */
 data class ContactDate(val year: Int?, val month: Int, val day: Int) {
@@ -80,8 +83,8 @@ data class ContactDetail(
     val account: ContactAccount?
 ) {
     /**
-     * The draft for editing this contact. Only values owned by the primary raw contact are included, because saving replaces
-     * exactly those rows; values merged in from other accounts stay untouched.
+     * The draft for editing this contact. Only values owned by the primary raw contact are included, because saving changes
+     * only its rows; values merged in from other accounts stay untouched.
      */
     fun toDraft(): ContactDraft = ContactDraft(
         lookupKey = lookupKey,

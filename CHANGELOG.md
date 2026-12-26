@@ -3,6 +3,11 @@
 All notable changes to UltimatePhone. Versions follow [SemVer](https://semver.org/); the
 same text is kept under `fastlane/metadata/android/*/changelogs` for F-Droid.
 
+## [0.5.1]
+
+- Fix: testing the Nextcloud connection could close the app when the server took a while to answer.
+- An old data list no longer replaces a newer one.
+
 ## [0.5.0]
 
 - Favorites widget for the home screen: touch one and the keypad opens with the number written.

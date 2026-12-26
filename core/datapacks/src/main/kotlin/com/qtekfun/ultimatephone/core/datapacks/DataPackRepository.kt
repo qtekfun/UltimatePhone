@@ -2,6 +2,8 @@ package com.qtekfun.ultimatephone.core.datapacks
 
 import java.io.File
 import java.io.IOException
+import java.time.Instant
+import java.time.format.DateTimeParseException
 
 sealed interface RefreshResult {
     /** A fresh, verified manifest (or the unchanged cached one). */
@@ -64,7 +66,7 @@ class DataPackRepository(
         return when (download) {
             Download.Unchanged -> cached?.let { RefreshResult.Ok(it, fromCache = true) } ?: RefreshResult.Offline(null)
             Download.Missing -> RefreshResult.Offline(cached)
-            is Download.Fresh -> accept(download)
+            is Download.Fresh -> accept(download, cached)
         }
     }
 
@@ -87,17 +89,25 @@ class DataPackRepository(
     }
 
     /** Nothing is parsed, cached or used before the signature has been checked. */
-    private fun accept(fresh: Download.Fresh): RefreshResult {
+    private fun accept(fresh: Download.Fresh, cached: Manifest?): RefreshResult {
         if (!verifier.verify(fresh.body, fresh.signature)) return RefreshResult.InvalidSignature
         val manifest = try {
             ManifestParser.parse(fresh.body)
         } catch (e: ManifestException) {
             return RefreshResult.Malformed(e.message.orEmpty())
         }
+        // An old manifest keeps its good signature: going back to it would bring back outdated lists.
+        if (cached != null && isOlder(manifest, cached)) return RefreshResult.Ok(cached, fromCache = true)
         manifestFile.writeBytes(fresh.body)
         signatureFile.writeText(fresh.signature)
         if (fresh.etag != null) etagFile.writeText(fresh.etag) else etagFile.delete()
         return RefreshResult.Ok(manifest, fromCache = false)
+    }
+
+    private fun isOlder(manifest: Manifest, than: Manifest): Boolean = try {
+        Instant.parse(manifest.generatedAt) < Instant.parse(than.generatedAt)
+    } catch (_: DateTimeParseException) {
+        false
     }
 
     fun installedVersions(): Map<String, String> = store.installed()

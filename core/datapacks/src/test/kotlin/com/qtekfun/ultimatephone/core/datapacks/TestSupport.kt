@@ -60,8 +60,8 @@ class FakeFetcher : HttpFetcher {
     }
 }
 
-fun manifestJson(vararg packs: String, schema: Int = 1): String =
-    """{"schema":$schema,"generatedAt":"2026-11-01T03:00:00Z","packs":[${packs.joinToString(",")}]}"""
+fun manifestJson(vararg packs: String, schema: Int = 1, generatedAt: String = "2026-11-01T03:00:00Z"): String =
+    """{"schema":$schema,"generatedAt":"$generatedAt","packs":[${packs.joinToString(",")}]}"""
 
 fun packJson(
     id: String,

@@ -15,8 +15,8 @@ class DataPackRepositoryTest {
     private fun pack(id: String, version: String = "1", dependsOn: List<String> = emptyList()) =
         packJson(id, "https://example.org/$id.db.xz", Hashing.sha256Hex(compressed), compressed.size.toLong(), version, dependsOn = dependsOn)
 
-    private fun publish(fetcher: FakeFetcher, vararg packs: String, etag: String? = "\"v1\"", tamper: Boolean = false) {
-        val body = manifestJson(*packs).toByteArray()
+    private fun publish(fetcher: FakeFetcher, vararg packs: String, etag: String? = "\"v1\"", tamper: Boolean = false, on: String = "2026-11-01T03:00:00Z") {
+        val body = manifestJson(*packs, generatedAt = on).toByteArray()
         fetcher.documents[source.manifestUrl] = body to etag
         val signed = if (tamper) manifestJson(*packs, schema = 1).toByteArray() + 32 else body
         fetcher.documents[source.signatureUrl] = key.sign(signed).toByteArray() to null
@@ -54,6 +54,20 @@ class DataPackRepositoryTest {
         publish(fetcher, pack("b"), etag = "\"v2\"", tamper = true)
         assertEquals(RefreshResult.InvalidSignature, repo.refresh())
         assertEquals(listOf("a"), repo.cachedManifest()!!.packs.map { it.id })
+    }
+
+    @Test
+    fun anOlderManifestWithAGoodSignatureIsNotAccepted() {
+        val fetcher = FakeFetcher().also { publish(it, pack("a", version = "2"), on = "2026-12-01T03:00:00Z") }
+        val repo = repo("replay", fetcher)
+        repo.refresh()
+        publish(fetcher, pack("a", version = "1"), etag = "\"old\"", on = "2026-11-01T03:00:00Z")
+        val result = repo.refresh()
+        assertTrue(result is RefreshResult.Ok && result.fromCache)
+        assertEquals("2", repo.cachedManifest()!!.find("a")!!.version)
+        publish(fetcher, pack("a", version = "3"), etag = "\"new\"", on = "2026-12-02T03:00:00Z")
+        repo.refresh()
+        assertEquals("3", repo.cachedManifest()!!.find("a")!!.version)
     }
 
     @Test

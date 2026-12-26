@@ -41,11 +41,11 @@ class OkHttpWebDav(
 
     override suspend fun stat(path: String): DavStat? {
         val body = PROPFIND_BODY.toRequestBody(XML)
-        return execute("PROPFIND", urlOf(path), body, mapOf("Depth" to "0")).use { response ->
+        return execute("PROPFIND", urlOf(path), body, mapOf("Depth" to "0")) { response ->
             when (response.code) {
                 207 -> {
                     val text = readText(response)
-                    val me = MultiStatus.parse(text).firstOrNull { it.status in 200..299 } ?: return@use null
+                    val me = MultiStatus.parse(text).firstOrNull { it.status in 200..299 } ?: return@execute null
                     DavStat(me.isCollection, me.etag)
                 }
                 404 -> null
@@ -56,7 +56,7 @@ class OkHttpWebDav(
     }
 
     override suspend fun mkcol(path: String) {
-        execute("MKCOL", urlOf(path), null).use { response ->
+        execute("MKCOL", urlOf(path), null) { response ->
             when (response.code) {
                 201, 405 -> Unit // Created, or already there.
                 else -> throw failure(response)
@@ -66,7 +66,7 @@ class OkHttpWebDav(
 
     override suspend fun get(path: String, ifNoneMatch: String?): DavGet {
         val headers = if (ifNoneMatch != null) mapOf("If-None-Match" to ifNoneMatch) else emptyMap()
-        return execute("GET", urlOf(path), null, headers).use { response ->
+        return execute("GET", urlOf(path), null, headers) { response ->
             when (response.code) {
                 200 -> DavGet.Content(readText(response), etagOf(response))
                 304 -> DavGet.NotModified
@@ -82,7 +82,7 @@ class OkHttpWebDav(
             is Precondition.Etag -> "If-Match" to precondition.etag
         }
         val body = text.toRequestBody(TEXT)
-        return execute("PUT", urlOf(path), body, mapOf(header)).use { response ->
+        return execute("PUT", urlOf(path), body, mapOf(header)) { response ->
             when (response.code) {
                 200, 201, 204 -> DavPut.Stored(etagOf(response))
                 412 -> DavPut.PreconditionFailed
@@ -97,7 +97,11 @@ class OkHttpWebDav(
         return builder.build()
     }
 
-    private suspend fun execute(method: String, url: HttpUrl, body: RequestBody?, headers: Map<String, String> = emptyMap()): Response =
+    /**
+     * Sends the request and gives the answer to [read], which runs on the same background thread: the body may still be
+     * arriving, and reading it anywhere else would be network access on the caller's thread.
+     */
+    private suspend fun <T> execute(method: String, url: HttpUrl, body: RequestBody?, headers: Map<String, String> = emptyMap(), read: (Response) -> T): T =
         withContext(Dispatchers.IO) {
             var target = url
             var hops = 0
@@ -113,7 +117,13 @@ class OkHttpWebDav(
                     throw translate(e)
                 }
                 val location = if (response.code in REDIRECTS) response.header("Location") else null
-                if (location == null) return@withContext response
+                if (location == null) {
+                    return@withContext try {
+                        runInterruptible { response.use(read) }
+                    } catch (e: IOException) {
+                        throw translate(e)
+                    }
+                }
                 val next = response.request.url.resolve(location)
                 response.close()
                 if (next == null || ++hops > MAX_REDIRECTS) throw SyncException(SyncError.NETWORK, "Too many or invalid redirects")

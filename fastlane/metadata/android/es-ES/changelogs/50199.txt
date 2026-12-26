@@ -1,0 +1,2 @@
+- Arreglo: al probar la conexión con Nextcloud, la app podía cerrarse si el servidor tardaba en responder.
+- Una lista de datos antigua ya no sustituye a una más nueva.

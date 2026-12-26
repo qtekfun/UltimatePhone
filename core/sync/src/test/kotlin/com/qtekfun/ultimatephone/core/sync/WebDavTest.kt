@@ -1,8 +1,11 @@
 package com.qtekfun.ultimatephone.core.sync
 
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
+import okhttp3.ResponseBody.Companion.asResponseBody
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
+import okio.buffer
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -46,6 +49,30 @@ class WebDavTest {
         assertEquals("/remote.php/dav/files/alice/UltimatePhone", request.path)
         assertEquals("0", request.getHeader("Depth"))
         assertEquals("Basic " + java.util.Base64.getEncoder().encodeToString("alice:fake-app-password-123".toByteArray()), request.getHeader("Authorization"))
+    }
+
+    @Test
+    fun theAnswerIsReadOffTheCallersThread() {
+        server.enqueue(MockResponse().setResponseCode(207).setBody(multistatus))
+        server.enqueue(MockResponse().setResponseCode(200).setBody("list"))
+        val readers = mutableSetOf<Thread>()
+        val client = OkHttpWebDav.defaultClient().newBuilder().addInterceptor { chain ->
+            val answer = chain.proceed(chain.request())
+            val watched = object : okio.ForwardingSource(answer.body!!.source()) {
+                override fun read(sink: okio.Buffer, byteCount: Long): Long {
+                    readers += Thread.currentThread()
+                    return super.read(sink, byteCount)
+                }
+            }
+            answer.newBuilder().body(watched.buffer().asResponseBody(null, -1)).build()
+        }.build()
+        val watchedDav = OkHttpWebDav(server.url("/remote.php/dav/files/alice/"), creds, client, requireHttps = false)
+        runBlocking {
+            watchedDav.stat("UltimatePhone")
+            watchedDav.get("UltimatePhone/blocked.json", null)
+        }
+        assertTrue(readers.isNotEmpty())
+        assertFalse(Thread.currentThread() in readers)
     }
 
     @Test

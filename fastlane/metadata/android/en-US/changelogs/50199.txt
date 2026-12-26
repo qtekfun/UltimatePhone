@@ -1,0 +1,2 @@
+- Fix: testing the Nextcloud connection could close the app when the server took a while to answer.
+- An old data list no longer replaces a newer one.

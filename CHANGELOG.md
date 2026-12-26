@@ -3,6 +3,10 @@
 All notable changes to UltimatePhone. Versions follow [SemVer](https://semver.org/); the
 same text is kept under `fastlane/metadata/android/*/changelogs` for F-Droid.
 
+## [0.1.7]
+
+- New app icon, in the style of the other apps of the suite.
+
 ## [0.1.6]
 
 - The icon on the home screen now says Phone. The app keeps its full name, UltimatePhone, in the system settings and inside the app.

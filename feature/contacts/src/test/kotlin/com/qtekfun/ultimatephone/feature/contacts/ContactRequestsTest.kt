@@ -76,7 +76,8 @@ class ContactRequestsTest {
 
     @Test
     fun extrasOfTheWrongKindCountAsMissing() {
-        assertEquals(ContactRequest.Create(ContactPrefill()), request("android.intent.action.INSERT", null, null, "name" to 7, "phone" to listOf(1), "data" to "x"))
+        val request = request("android.intent.action.INSERT", null, null, "name" to 7, "phone" to listOf(1), "data" to "x")
+        assertEquals(ContactRequest.Create(ContactPrefill()), request)
     }
 
     @Test

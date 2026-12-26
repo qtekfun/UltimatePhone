@@ -1,0 +1,3 @@
+- Contacts now has its own icon and its own window. The Contacts tab in the phone stays, and the icon can be hidden in Settings.
+- Other apps can use it as the contacts app: to show, create, edit or choose a contact, or open a contacts file (.vcf). Android asks which app to use the first time.
+- New icon for the phone; the previous one is now the icon of Contacts.

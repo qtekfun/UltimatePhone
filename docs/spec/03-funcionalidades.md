@@ -27,6 +27,8 @@ Cada bloque termina con criterios verificables. «AC» = criterio de aceptación
 - Grupos/etiquetas: crear, asignar, filtrar.
 - Importar y exportar vCard (`.vcf`), uno, varios o todos.
 - **Duplicados**: detección por teléfono normalizado, email y similitud de nombre; revisión asistida con vista previa y fusión que conserve todos los datos. Nunca fusionar sin confirmación.
+- **App de contactos**: icono y ventana propios en el mismo APK (el icono se puede ocultar en Ajustes; la pestaña del teléfono sigue).
+- Atiende lo que piden otras apps: ver, crear, editar, añadir a un contacto existente, elegir contacto, teléfono o email, y abrir un `.vcf`. Nada se guarda sin que la persona lo confirme.
 - AC: crear un contacto con dos teléfonos y foto aparece en la app de contactos del sistema; exportar e importar un `.vcf` en otro móvil conserva campos y foto; la fusión de dos duplicados no pierde ningún teléfono ni email.
 
 ## F5 · Motor de spam local

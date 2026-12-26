@@ -223,7 +223,8 @@ class SystemContactsRepository private constructor(
         return withContext(ioDispatcher) { firstText(Uri.withAppendedPath(Email.CONTENT_LOOKUP_URI, Uri.encode(address)), Email.LOOKUP_KEY) }
     }
 
-    private fun firstText(uri: Uri, column: String): String? = query(uri, arrayOf(column), null, null, null) { c -> if (c.moveToFirst()) c.getString(0) else null }
+    private fun firstText(uri: Uri, column: String): String? =
+        query(uri, arrayOf(column), null, null, null) { c -> if (c.moveToFirst()) c.getString(0) else null }
 
     override fun observeContact(lookupKey: String): Flow<ContactDetail?> = reloading(Contacts.CONTENT_URI) { if (canRead()) loadContact(lookupKey) else null }
 

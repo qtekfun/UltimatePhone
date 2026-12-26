@@ -119,3 +119,12 @@ Each entry: what the spec says, what reality requires, what was done instead.
   recording `UNAVAILABLE` after two such calls in a row (one may be a quiet or muted moment). The capability is stored
   with the system build, so a system update re-checks. While unavailable the recording entry in Settings and the Record
   button on the call screen are hidden, so the feature does not mislead the user on a phone that cannot record.
+
+## D-014 · Contacts is an app of its own inside the same APK
+- **Spec (F4):** contacts were a part of the phone app.
+- **Done:** the screens live in `:feature:contacts`, which does not depend on `:app`, so that a separate APK stays possible.
+  `ContactsActivity` has its own task and a launcher alias (`ContactsLauncher`) that Settings turns on and off;
+  `ContactRequestActivity` serves the contact intents of other apps in their own task.
+- **Limits:** Android has no "default contacts app" role: the system asks which app to use the first time. Of the data an app
+  can send for a new contact, only what the editor can show is used (name, company, notes, phones and e-mails); the rest
+  (postal address, job title, chat accounts) is ignored until the editor has those fields.

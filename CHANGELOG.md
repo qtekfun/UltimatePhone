@@ -3,6 +3,12 @@
 All notable changes to UltimatePhone. Versions follow [SemVer](https://semver.org/); the
 same text is kept under `fastlane/metadata/android/*/changelogs` for F-Droid.
 
+## [0.1.9]
+
+- Contacts now has its own icon and its own window. The Contacts tab in the phone stays, and the icon can be hidden in Settings.
+- Other apps can use it as the contacts app: to show, create, edit or choose a contact, or open a contacts file (.vcf). Android asks which app to use the first time.
+- New icon for the phone; the previous one is now the icon of Contacts.
+
 ## [0.1.8]
 
 - Editing a contact keeps everything the editor does not show: job title, phonetic name, address, website, nickname, other dates and which number is the default. Before, some of it was lost when saving.

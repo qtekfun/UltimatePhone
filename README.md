@@ -2,7 +2,7 @@
 
 <img src="docs/logo.png" alt="UltimatePhone logo" width="128" />
 
-An Android phone app with contacts and a **fully local spam filter**: it downloads lists, decides on the device and
+An Android phone and contacts app (one install, two icons) with a **fully local spam filter**: it downloads lists, decides on the device and
 warns you before you pick up. No phone number leaves the device, except towards the Nextcloud you configure yourself.
 
 - Android 12+ (API 31), any manufacturer, with or without Google services. No Play Services, Firebase or ML Kit.

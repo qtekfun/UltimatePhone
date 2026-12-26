@@ -24,8 +24,7 @@ class ContactRequestViewModel @Inject constructor(private val contacts: Contacts
     }
 
     /** The address of the contact [lookupKey] that is handed to the app that asked for it. */
-    suspend fun contactUri(lookupKey: String): Uri? =
-        contacts.getContact(lookupKey)?.let { ContactsContract.Contacts.getLookupUri(it.contactId, it.lookupKey) }
+    suspend fun contactUri(lookupKey: String): Uri? = contacts.getContact(lookupKey)?.let { ContactsContract.Contacts.getLookupUri(it.contactId, it.lookupKey) }
 
     /** The numbers or addresses of the contact; empty when it has none. */
     suspend fun options(lookupKey: String, kind: PickKind): List<PickOption> {

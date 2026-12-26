@@ -92,7 +92,7 @@ class ContactRequestActivity : ContactsBaseActivity() {
     )
 
     /** Extras come from other apps: one that cannot be read counts as missing. */
-    @Suppress("DEPRECATION")
+    @Suppress("DEPRECATION", "TooGenericExceptionCaught")
     private fun extra(intent: Intent, key: String): Any? = try {
         if (key == ContactRequests.EXTRA_ROWS) {
             IntentCompat.getParcelableArrayListExtra(intent, key, ContentValues::class.java)?.map { row -> row.keySet().associateWith { row.get(it) } }

@@ -151,7 +151,8 @@ object ContactRequests {
         val rows = (facts.extra(EXTRA_ROWS) as? List<*>).orEmpty().filterIsInstance<Map<*, *>>()
 
         fun rowValues(mimeType: String) = rows.filter { it["mimetype"] == mimeType }.mapNotNull { row ->
-            row["data1"]?.toString()?.trim()?.takeIf { it.isNotEmpty() }?.let { PrefillValue(it, row["data2"]?.toString()?.toIntOrNull(), row["data3"]?.toString()) }
+            val value = row["data1"]?.toString()?.trim().orEmpty()
+            if (value.isEmpty()) null else PrefillValue(value, row["data2"]?.toString()?.toIntOrNull(), row["data3"]?.toString())
         }
         return ContactPrefill(
             name = text("name"),

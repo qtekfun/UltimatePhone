@@ -3,12 +3,13 @@ package com.qtekfun.ultimatephone.core.designsystem
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Call
@@ -44,42 +45,13 @@ enum class CallButtonKind { Answer, Decline, End }
 private fun CallButtonKind.icon(): ImageVector = if (this == CallButtonKind.Answer) Icons.Filled.Call else Icons.Filled.CallEnd
 
 /**
- * A big round Answer, Decline or End button with its label underneath (80 dp by default, comfortable for a thumb). The icon
- * carries the spoken name; the visible label is hidden from TalkBack so it is not read twice. It shrinks a little while
- * pressed unless motion is reduced.
- */
-@Composable
-fun CallButton(kind: CallButtonKind, label: String, onClick: () -> Unit, modifier: Modifier = Modifier, size: Dp = 80.dp) {
-    val colors = callColors()
-    val container = if (kind == CallButtonKind.Answer) colors.answer else colors.decline
-    val content = if (kind == CallButtonKind.Answer) colors.onAnswer else colors.onDecline
-    val interaction = remember { MutableInteractionSource() }
-    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier) {
-        FilledIconButton(
-            onClick = onClick,
-            interactionSource = interaction,
-            modifier = Modifier.size(size).pressScale(interaction),
-            colors = IconButtonDefaults.filledIconButtonColors(containerColor = container, contentColor = content)
-        ) {
-            Icon(kind.icon(), contentDescription = label, modifier = Modifier.size(size / 2))
-        }
-        Text(
-            label,
-            style = MaterialTheme.typography.labelLarge,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = Spacing.Small).clearAndSetSemantics {}
-        )
-    }
-}
-
-/**
- * A wide pill button in the call colours. With [showLabel] it shows an icon and the text (the "End call" bar at the bottom
- * of the call screen); without it, only the icon, named for TalkBack by [label] (the green call button of the keypad).
+ * A wide pill button in the call colours that turns into a rounded square while pressed: "Call" under the keypad, "End call" on
+ * the call screen. With [stacked] the label goes under the icon, for two buttons side by side (Decline and Answer).
  *
- * @param height minimum height; 64 to 80 dp is right for the main call action.
+ * @param height minimum height; 64 to 80 dp is right for the main call action, about 100 dp when [stacked].
  */
 @Composable
-fun CallPillButton(kind: CallButtonKind, label: String, onClick: () -> Unit, modifier: Modifier = Modifier, height: Dp = 72.dp, showLabel: Boolean = true) {
+fun CallPillButton(kind: CallButtonKind, label: String, onClick: () -> Unit, modifier: Modifier = Modifier, height: Dp = 72.dp, stacked: Boolean = false) {
     val colors = callColors()
     val container = if (kind == CallButtonKind.Answer) colors.answer else colors.decline
     val content = if (kind == CallButtonKind.Answer) colors.onAnswer else colors.onDecline
@@ -88,15 +60,27 @@ fun CallPillButton(kind: CallButtonKind, label: String, onClick: () -> Unit, mod
         onClick = onClick,
         interactionSource = interaction,
         modifier = modifier.heightIn(min = height).pressScale(interaction),
-        shape = CircleShape,
+        shape = pressedShape(interaction, resting = height / 2, pressed = PressedCallCorner),
+        contentPadding = PaddingValues(horizontal = Spacing.Medium, vertical = Spacing.Small),
         colors = ButtonDefaults.buttonColors(containerColor = container, contentColor = content)
     ) {
-        Icon(kind.icon(), contentDescription = if (showLabel) null else label, modifier = Modifier.size(32.dp))
-        if (showLabel) Text(label, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = Spacing.Medium))
+        if (stacked) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.XSmall)) {
+                Icon(kind.icon(), contentDescription = null, modifier = Modifier.size(CallIcon))
+                Text(label, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+            }
+        } else {
+            Icon(kind.icon(), contentDescription = null, modifier = Modifier.size(CallIcon))
+            Text(label, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = Spacing.Small))
+        }
     }
 }
 
-private val ActionCornerOn = 22.dp
+private val CallIcon = 32.dp
+private val PressedCallCorner = 20.dp
+
+private val ActionIcon = 32.dp
+private val ActionCornerOn = 28.dp
 
 /**
  * A round tonal action of the call screen (mute, hold, keypad, speaker, record, add call) with a label underneath.
@@ -121,7 +105,7 @@ fun CallActionButton(
     active: Boolean = checked == true,
     enabled: Boolean = true,
     stateDescription: String? = null,
-    size: Dp = 68.dp
+    size: Dp = 88.dp
 ) {
     val on = active
     val scheme = MaterialTheme.colorScheme
@@ -147,7 +131,7 @@ fun CallActionButton(
                     checkedContainerColor = container,
                     checkedContentColor = content
                 )
-            ) { Icon(icon, contentDescription = label) }
+            ) { Icon(icon, contentDescription = label, modifier = Modifier.size(ActionIcon)) }
         } else {
             FilledIconButton(
                 onClick = onClick,
@@ -156,7 +140,7 @@ fun CallActionButton(
                 interactionSource = interaction,
                 modifier = buttonModifier,
                 colors = IconButtonDefaults.filledIconButtonColors(containerColor = container, contentColor = content)
-            ) { Icon(icon, contentDescription = label) }
+            ) { Icon(icon, contentDescription = label, modifier = Modifier.size(ActionIcon)) }
         }
         Text(
             label,

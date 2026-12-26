@@ -8,10 +8,12 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
 import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -22,8 +24,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 
 /**
  * True when the user turned animations off (system "Remove animations" / animator duration scale 0). Provided by
@@ -80,3 +85,12 @@ fun Modifier.pressScale(interactionSource: InteractionSource, pressedScale: Floa
 }
 
 private const val PRESSED_SCALE = 0.94f
+
+/** Corners that go from [resting] to [pressed] while [interactionSource] is pressed: how a pill becomes a rounded square under the finger. */
+@Composable
+fun pressedShape(interactionSource: InteractionSource, resting: Dp, pressed: Dp): Shape {
+    val isPressed by interactionSource.collectIsPressedAsState()
+    // A spring may overshoot; a corner cannot be negative.
+    val corner by animateDpAsState(if (isPressed) pressed else resting, motionSpatialSpec(), label = "pressedCorner")
+    return RoundedCornerShape(corner.coerceAtLeast(0.dp))
+}

@@ -71,7 +71,7 @@ Type is the Material 3 scale on the platform font, one step heavier (`Type.kt`).
 `TextStyle.tabularFigures()` gives fixed-width digits: use it for timers and counters that tick.
 
 Shapes (`MaterialTheme.shapes`): `extraSmall` 8, `small` 12, `medium` 20 (buttons that are not pills), `large` 24 (cards, groups,
-banners), `extraLarge` 28 (keypad keys). Pills use `CircleShape`.
+banners), `extraLarge` 28 (dialogs). Keys and call buttons are pills that become rounded squares while pressed (`pressedShape`). Pills use `CircleShape`.
 
 Spacing (`Spacing`): `XSmall` 4, `Small` 8, `Medium` 16 (screen gutter, padding inside cards), `Large` 24 (between sections), `XLarge`
 32, `MinTarget` 48, `RowHeight` 56. Use the names, not literals.
@@ -176,9 +176,8 @@ paints the confirm label in the error colour (the verb, such as "Delete", still 
 Until the permissions are granted it shows an `EmptyState` (tonal `icon`, `title`, the rationale and the button).
 
 ### Call parts
-- `CallButton(kind = Answer | Decline | End, label, onClick, size = 80.dp)`: big round button with its label underneath.
-- `CallPillButton(kind, label, onClick, height, showLabel)`: wide pill; icon only for the keypad's green call button, with label
-  for the red "End call" bar.
+- `CallPillButton(kind = Answer | Decline | End, label, onClick, height, stacked)`: wide pill with icon and label that turns into a rounded
+  square while pressed; `stacked` puts the label under the icon, for Decline and Answer side by side.
 - `CallActionButton(icon, label, onClick, checked?, stateDescription?, enabled, size)`: round tonal action of the call grid;
   `checked` null = plain button, otherwise an on/off control that fills with the primary colour and morphs from a circle to a
   rounded square. `stateDescription` is what TalkBack says ("On", "Off", the audio route).
@@ -205,7 +204,7 @@ Until the permissions are granted it shows an `EmptyState` (tonal `icon`, `title
 |---|---|---|
 | Colour | wallpaper colours only | green and mint brand scheme; Material You is an option |
 | Type / shape | stock M3, 12 to 16 dp cards | one weight-tuned scale, 24 to 28 dp radii, spacing tokens |
-| Keypad | grey keys on a flat page, bare number, chips for SIM, plain suggestion rows | pill number display (last digits kept), rounded-square tonal keys with pressed feedback, big green call pill, SIM segmented control, suggestion cards with avatar/business icon and category chip, banner for default-phone offer |
+| Keypad | grey keys on a flat page, bare number, chips for SIM, plain suggestion rows | bare large number (last digits kept), 70 dp pill keys that become rounded squares while pressed, wide green "Call" pill with a SIM button beside it, suggestion cards with avatar/business icon and category chip, banner for default-phone offer |
 | Incoming call | "#" avatar, plain text buttons | big avatar or business icon with pulsing ring, large name, number and SIM secondary, spam/business banner, large round Answer/Decline with labels |
 | Ongoing call | small tonal circles, no clear state | large avatar, tabular timer, 3-column grid of round actions with clear on/off, wide red End pill, backdrop |
 | Recording / spam panel | red text row, grey cards | status chip with dot and timer, banners |

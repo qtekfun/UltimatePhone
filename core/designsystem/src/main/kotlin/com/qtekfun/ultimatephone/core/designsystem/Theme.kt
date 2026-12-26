@@ -15,7 +15,7 @@ import androidx.compose.ui.platform.LocalContext
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
 /**
- * Material 3 Expressive with the brand colours (deep teal and mint) by default.
+ * Material 3 Expressive with the brand colours (green and mint) by default.
  *
  * @param mode light, dark or follow the system.
  * @param useSystemColors true to use the Material You colours of the wallpaper instead of the brand colours (Android 12+;

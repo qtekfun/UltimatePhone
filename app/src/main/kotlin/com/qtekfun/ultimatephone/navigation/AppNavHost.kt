@@ -5,14 +5,16 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -24,18 +26,24 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ShortNavigationBar
+import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.material3.Text
+import androidx.compose.material3.WideNavigationRail
+import androidx.compose.material3.WideNavigationRailDefaults
+import androidx.compose.material3.WideNavigationRailItem
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.IntOffset
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavBackStackEntry
@@ -99,73 +107,100 @@ private fun MainContent(initialDialNumber: String?, whyFlaggedNumber: String?, o
     val backStack by navController.currentBackStackEntryAsState()
     val hierarchy = backStack?.destination?.hierarchy
     val inSetupGuide = backStack?.destination?.route == ONBOARDING_ROUTE
-    Scaffold(
-        bottomBar = {
-            if (!inSetupGuide) {
-                NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
-                    TopLevelDestination.entries.forEach { destination ->
-                        NavigationBarItem(
-                            selected = hierarchy?.any { it.route?.startsWith(destination.route) == true } == true,
-                            onClick = {
-                                navController.navigate(destination.route) {
-                                    popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
-                            icon = { Icon(destination.icon, contentDescription = null) },
-                            label = { Text(stringResource(destination.label), style = MaterialTheme.typography.labelMedium) },
-                            colors = NavigationBarItemDefaults.colors(
-                                indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                                selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                selectedTextColor = MaterialTheme.colorScheme.onSurface
-                            )
-                        )
-                    }
-                }
-            }
+    val wide = LocalConfiguration.current.screenWidthDp >= RAIL_MIN_WIDTH_DP
+    val isSelected = { destination: TopLevelDestination -> hierarchy?.any { it.route?.startsWith(destination.route) == true } == true }
+    val open = { destination: TopLevelDestination ->
+        navController.navigate(destination.route) {
+            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
         }
-    ) { padding ->
-        // The scaffold only pads for the bottom bar. Everything else the system draws over (status bar, cutout, side bars, the
-        // keyboard) is applied once here and consumed, so screens with their own top bar never pad twice. The setup guide
-        // is not padded here: it handles every inset itself.
-        val containerInsets = if (inSetupGuide) {
-            Modifier
+    }
+    Row(Modifier.background(MaterialTheme.colorScheme.surface)) {
+        if (wide && !inSetupGuide) AppNavigationRail(isSelected, open)
+        // The rail already keeps clear of the side it is on.
+        val beside = if (wide &&
+            !inSetupGuide
+        ) {
+            Modifier.consumeWindowInsets(WindowInsets.systemBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Start))
         } else {
             Modifier
-                .padding(padding)
-                .consumeWindowInsets(padding)
-                .windowInsetsPadding(
-                    WindowInsets.systemBars.union(WindowInsets.displayCutout)
-                        .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
-                )
-                .imePadding()
         }
-        val reduceMotion = LocalReduceMotion.current
-        NavHost(
-            navController = navController,
-            startDestination = dialerRoute(initialDialNumber),
-            modifier = containerInsets,
-            enterTransition = { if (reduceMotion) EnterTransition.None else enterFor(forward = true) },
-            exitTransition = { if (reduceMotion) ExitTransition.None else exitFor(forward = true) },
-            popEnterTransition = { if (reduceMotion) EnterTransition.None else enterFor(forward = false) },
-            popExitTransition = { if (reduceMotion) ExitTransition.None else exitFor(forward = false) }
-        ) {
-            dialerGraph(navController, requestPhoneRole)
-            recentsGraph(navController)
-            contactsGraph(navController, onDial = { navController.openDialer(it) })
-            settingsGraph(navController, requestPhoneRole)
-            composable(ONBOARDING_ROUTE) { OnboardingRoute(onFinished = { navController.popBackStack() }) }
+        Scaffold(modifier = Modifier.weight(1f).then(beside), bottomBar = { if (!wide && !inSetupGuide) AppNavigationBar(isSelected, open) }) { padding ->
+            // The scaffold only pads for the bottom bar. Everything else the system draws over (status bar, cutout, side bars, the
+            // keyboard) is applied once here and consumed, so screens with their own top bar never pad twice. The setup guide
+            // is not padded here: it handles every inset itself.
+            val containerInsets = if (inSetupGuide) {
+                Modifier
+            } else {
+                Modifier
+                    .padding(padding)
+                    .consumeWindowInsets(padding)
+                    .windowInsetsPadding(
+                        WindowInsets.systemBars.union(WindowInsets.displayCutout)
+                            .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+                    )
+                    .imePadding()
+            }
+            val transitions = rememberScreenTransitions()
+            NavHost(
+                navController = navController,
+                startDestination = dialerRoute(initialDialNumber),
+                modifier = containerInsets,
+                enterTransition = { transitions.enter(this, forward = true) },
+                exitTransition = { transitions.exit(this, forward = true) },
+                popEnterTransition = { transitions.enter(this, forward = false) },
+                popExitTransition = { transitions.exit(this, forward = false) }
+            ) {
+                dialerGraph(navController, requestPhoneRole)
+                recentsGraph(navController)
+                contactsGraph(navController, onDial = { navController.openDialer(it) })
+                settingsGraph(navController, requestPhoneRole)
+                composable(ONBOARDING_ROUTE) { OnboardingRoute(onFinished = { navController.popBackStack() }) }
+            }
+        }
+    }
+}
+
+/** From this width on (tablets, unfolded phones, landscape) the tabs go in a rail at the side. */
+private const val RAIL_MIN_WIDTH_DP = 600
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun AppNavigationBar(isSelected: (TopLevelDestination) -> Boolean, open: (TopLevelDestination) -> Unit) {
+    ShortNavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
+        TopLevelDestination.entries.forEach { destination ->
+            ShortNavigationBarItem(
+                selected = isSelected(destination),
+                onClick = { open(destination) },
+                icon = { Icon(destination.icon, contentDescription = null) },
+                label = { Text(stringResource(destination.label), style = MaterialTheme.typography.labelMedium) }
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun AppNavigationRail(isSelected: (TopLevelDestination) -> Boolean, open: (TopLevelDestination) -> Unit) {
+    WideNavigationRail(
+        colors = WideNavigationRailDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        arrangement = Arrangement.Center
+    ) {
+        TopLevelDestination.entries.forEach { destination ->
+            WideNavigationRailItem(
+                selected = isSelected(destination),
+                onClick = { open(destination) },
+                icon = { Icon(destination.icon, contentDescription = null) },
+                label = { Text(stringResource(destination.label), style = MaterialTheme.typography.labelMedium) },
+                railExpanded = false
+            )
         }
     }
 }
 
 // ---- Transitions ---------------------------------------------------------------------------------------------------------
 
-private const val FADE_IN_MS = 210
-private const val FADE_IN_DELAY_MS = 90
-private const val FADE_OUT_MS = 90
-private const val SLIDE_MS = 300
 private const val SLIDE_DIVISOR = 10
 private const val TAB_START_SCALE = 0.96f
 
@@ -173,19 +208,39 @@ private const val TAB_START_SCALE = 0.96f
 private fun NavBackStackEntry.topLevelRoute(): String? =
     destination.hierarchy.mapNotNull { it.route }.firstOrNull { route -> TopLevelDestination.entries.any { it.route == route } }
 
-/** Switching between tabs fades through; going deeper or back inside a tab slides a little and fades. */
-private fun AnimatedContentTransitionScope<NavBackStackEntry>.switchesTab(): Boolean = initialState.topLevelRoute() != targetState.topLevelRoute()
+private typealias ScreenChange = AnimatedContentTransitionScope<NavBackStackEntry>
 
-private fun AnimatedContentTransitionScope<NavBackStackEntry>.enterFor(forward: Boolean): EnterTransition = if (switchesTab()) {
-    fadeIn(tween(FADE_IN_MS, FADE_IN_DELAY_MS, FastOutSlowInEasing)) + scaleIn(tween(SLIDE_MS, easing = FastOutSlowInEasing), TAB_START_SCALE)
-} else {
-    slideInHorizontally(tween(SLIDE_MS, easing = FastOutSlowInEasing)) { width -> if (forward) width / SLIDE_DIVISOR else -width / SLIDE_DIVISOR } +
-        fadeIn(tween(FADE_IN_MS, FADE_IN_DELAY_MS, FastOutSlowInEasing))
+/**
+ * How screens replace each other, on the springs of the theme: switching between tabs fades through; going deeper or back
+ * inside a tab slides a little and fades. With reduced motion there is no animation at all.
+ */
+private class ScreenTransitions(
+    private val reduced: Boolean,
+    private val slide: FiniteAnimationSpec<IntOffset>,
+    private val scale: FiniteAnimationSpec<Float>,
+    private val fade: FiniteAnimationSpec<Float>
+) {
+    private fun switchesTab(change: ScreenChange) = change.initialState.topLevelRoute() != change.targetState.topLevelRoute()
+
+    private fun shift(width: Int, forward: Boolean) = if (forward) width / SLIDE_DIVISOR else -width / SLIDE_DIVISOR
+
+    fun enter(change: ScreenChange, forward: Boolean): EnterTransition = when {
+        reduced -> EnterTransition.None
+        switchesTab(change) -> fadeIn(fade) + scaleIn(scale, TAB_START_SCALE)
+        else -> slideInHorizontally(slide) { shift(it, forward) } + fadeIn(fade)
+    }
+
+    fun exit(change: ScreenChange, forward: Boolean): ExitTransition = when {
+        reduced -> ExitTransition.None
+        switchesTab(change) -> fadeOut(fade)
+        else -> slideOutHorizontally(slide) { -shift(it, forward) } + fadeOut(fade)
+    }
 }
 
-private fun AnimatedContentTransitionScope<NavBackStackEntry>.exitFor(forward: Boolean): ExitTransition = if (switchesTab()) {
-    fadeOut(tween(FADE_OUT_MS, easing = FastOutSlowInEasing))
-} else {
-    slideOutHorizontally(tween(SLIDE_MS, easing = FastOutSlowInEasing)) { width -> if (forward) -width / SLIDE_DIVISOR else width / SLIDE_DIVISOR } +
-        fadeOut(tween(FADE_OUT_MS, easing = FastOutSlowInEasing))
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun rememberScreenTransitions(): ScreenTransitions {
+    val reduced = LocalReduceMotion.current
+    val motion = MaterialTheme.motionScheme
+    return remember(reduced, motion) { ScreenTransitions(reduced, motion.defaultSpatialSpec(), motion.defaultSpatialSpec(), motion.fastEffectsSpec()) }
 }

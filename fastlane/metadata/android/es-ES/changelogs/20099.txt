@@ -1,0 +1,2 @@
+- Nuevo aspecto, con Material 3 Expressive: el verde del icono en toda la app, avatares con una forma propia para cada persona, grupos de botones, filas en tarjetas separadas y cambios de pantalla más vivos.
+- En tabletas y móviles desplegados las pestañas pasan al lateral.

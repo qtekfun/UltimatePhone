@@ -8,7 +8,7 @@ corner radii, spacing or text sizes: they use the theme, the tokens and the comp
 
 The first betas used the stock Material 3 look: no brand colour (it only followed the wallpaper), long flat lists separated by thin
 dividers, settings that read like a form dump, a "#" in the avatar of unknown numbers, grey cards, and a call screen with little
-personality. The redesign gives the app an identity (deep teal and mint, like the icon), grouped rounded containers, a clear type
+personality. The redesign gives the app an identity (green and mint, like the icon), grouped rounded containers, a clear type
 hierarchy and one set of reusable parts.
 
 ## 2. Colour
@@ -17,31 +17,37 @@ The **brand scheme is the default**. "Use system colours" (Settings > Appearance
 switches to Material You colours instead; light/dark/system mode works with both. `UltimatePhoneTheme(mode, useSystemColors)` builds
 the scheme, the shapes, the typography and the expressive motion scheme.
 
-The tonal values were generated from a teal seed (hue about 195) in CIE L*C*h with tone = L*, which is what Material's HCT tone
-is, and then checked by `BrandColorsTest` (every text pair is at least 4.5:1, outlines and icons at least 3:1).
+The tonal values start from the green of the icon and follow Material's tones, and are checked by `BrandColorsTest` (every text pair is at least 4.5:1, outlines and icons at least 3:1).
 
 | Role | Light | Dark | Use |
 |---|---|---|---|
-| `primary` / `onPrimary` | `#006C6C` / `#FFFFFF` | `#66D8D6` / `#003C3C` | main actions, selected states, section headers |
-| `primaryContainer` / `on` | `#B1EEEB` / `#002222` | `#0B3D3A` (the icon teal) / `#B1EEEB` | hero surfaces, empty-state icon, call wash |
-| `secondary` / `onSecondary` | `#446465` / `#FFFFFF` | `#AACDCE` / `#163536` | less prominent actions |
-| `secondaryContainer` / `on` | `#C6E9EA` / `#002021` | `#2D4C4D` / `#C6E9EA` | leading icon circles, info banners |
-| `tertiary` / `onTertiary` | `#196B47` / `#FFFFFF` | `#88D7AC` / `#003B1B` | mint accents: success, business avatars |
-| `tertiaryContainer` / `on` | `#B7EFCF` / `#00230B` | `#005331` / `#A4F3C7` | success banners, business avatar |
-| `error` / `errorContainer` | `#B3261E` / `#F9DEDC` | `#F2B8B5` / `#8C1D18` | errors, spam warnings |
-| `surface` (= background) / `onSurface` | `#F2FBFB` / `#171D1C` | `#0D1514` / `#DCE4E4` | screen background |
-| `surfaceContainer` | `#E7F0EF` | `#1B2120` | **groups and cards** |
-| `surfaceContainerHighest` | `#DCE4E4` | `#2F3636` | keys, action buttons (off) |
-| `onSurfaceVariant` | `#394A49` | `#B7CAC9` | summaries, secondary text |
-| `outline` / `outlineVariant` | `#58696A` / `#B7CAC9` | `#829493` / `#394A49` | borders (rare) |
+| `primary` / `onPrimary` | `#0C7A3E` / `#FFFFFF` | `#82D99A` / `#00391A` | main actions, selected states, section headers |
+| `primaryContainer` / `on` | `#9CF6B4` / `#00210C` | `#00522A` / `#9CF6B4` | hero surfaces, success banners, empty-state icon, call wash |
+| `secondary` / `onSecondary` | `#4E6354` / `#FFFFFF` | `#B4CCB8` / `#203527` | less prominent actions |
+| `secondaryContainer` / `on` | `#CDE8D1` / `#0C1F12` | `#374B3B` / `#D1E8D3` | leading icon tiles, selected tab, info banners |
+| `tertiary` / `onTertiary` | `#2F6573` / `#FFFFFF` | `#A2CEDB` / `#013641` | blue contrast: stars, notes |
+| `tertiaryContainer` / `on` | `#BEEAF6` / `#001F26` | `#1F4D58` / `#BEEAF6` | business avatar, some person avatars |
+| `error` / `errorContainer` | `#BA1A1A` / `#FFDAD6` | `#FFB4AB` / `#93000A` | errors, spam warnings |
+| `surface` (= background) / `onSurface` | `#F5FBF3` / `#171D18` | `#0F1510` / `#DFE4DC` | screen background |
+| `surfaceContainer` | `#E9F0E7` | `#1B211C` | **groups and cards** |
+| `surfaceContainerHighest` | `#DEE6DC` | `#303630` | keys, action buttons (off) |
+| `onSurfaceVariant` | `#414942` | `#C1C9BF` | summaries, secondary text |
+| `outline` / `outlineVariant` | `#5F6960` / `#C1C9BF` | `#8B938A` / `#414942` | borders (rare) |
 
 Fixed colours that do not follow the wallpaper:
 
-- `BrandColors.DeepTeal` `#0B3D3A` (icon background) and `BrandColors.Mint` `#69F0AE` (icon accent): decorative only (call backdrop
+- `BrandColors.Green` `#0C7A3E` (icon background) and `BrandColors.Mint` `#8FE8B0` (icon accent): decorative only (call backdrop
   glow, ringing ring). Never put text on them without a contrast check.
-- `callColors()`: answer green (`#1B6E2E` / dark `#5BC470`) and decline red (`#B3261E` / dark `#F2706B`).
+- `callColors()`: answer green (`#0C7A3E` / dark `#82D99A`) and decline red (`#BA1A1A` / dark `#FFB4AB`).
 - `statusColors()`: the amber warning container, content and accent (light `#FFE9B8` / `#3A2A00` / `#7A5200`, dark `#4D3A00` /
   `#FFE08A` / `#F2C14E`).
+
+## 2b. Expressive building blocks
+
+Material 3 Expressive as shipped in `material3` 1.5: `LargeFlexibleTopAppBar` (title and an optional subtitle, in `ScreenScaffold`),
+`ShortNavigationBar` on phones and `WideNavigationRail` from 600 dp of width, connected `ToggleButton`s (`SegmentedChoice`,
+`ChoiceChip`), avatars in `MaterialShapes`, and the theme's springs for every screen change. In a `SettingsGroup` each row stands on
+a card of its own with a 2 dp gap (`SegmentedColumn`). With "Remove animations" on, nothing moves.
 
 ## 3. Type, shape, spacing
 
@@ -95,7 +101,7 @@ margin on the group: `modifier = Modifier.padding(horizontal = Spacing.Medium)`.
 no divider lines.
 
 ### `SettingsRow(title, icon?, summary?, onClick?, trailing?, enabled, onClickLabel?)`
-Leading icon in a 40 dp tonal circle, title (`titleMedium`), summary (`bodyMedium`, variant colour). With `onClick`: one button of at
+Leading icon in a 40 dp tonal tile (14 dp corners), title (`titleMedium`), summary (`bodyMedium`, variant colour). With `onClick`: one button of at
 least 56 dp with a chevron (override with `trailing`). Without: a read-only, merged label/value row.
 ```kotlin
 SettingsGroup(title = stringResource(R.string.settings_spam)) {
@@ -140,7 +146,7 @@ Small pill for a category, a SIM, "Recording", "Spam". One TalkBack item. Not cl
 96 dp tonal icon, title, one or two sentences and an optional `UiAction`. Never an empty screen without it.
 
 ### `AvatarStyled(name?, size, business, businessIcon, content)`
-Initials on a colour picked from the name; a **person icon** for unknown numbers and names without letters (never "#"); a
+Initials on a colour and a soft shape (`MaterialShapes`: cookies, sunny) picked from the name; a **person icon** for unknown numbers and names without letters (never "#"); a
 business variant with a shop (or category) icon. Photo in `content`. Decorative for TalkBack. The old `Avatar(name, ...)` calls it.
 
 ### `GroupedItem(index, count, color) { row }`
@@ -155,7 +161,7 @@ LazyColumn { items(list.size) { i -> GroupedItem(index = i, count = list.size) {
 Pill-shaped search field (tonal container, search icon, clear button once there is text), at least 56 dp.
 
 ### `ChoiceChip(label, selected, onClick)`
-Filter chip in the app's style: pill, `primaryContainer` when selected and a check mark in front, so selection is never colour alone.
+Filter chip in the app's style: a `ToggleButton` that turns from a rounded square into a filled `primary` pill when selected, with a check mark in front, so selection is never colour alone.
 
 ### `ConfirmDialog(title, body, confirmLabel, dismissLabel, onConfirm, onDismiss, destructive)`
 The one confirmation dialog: 28 dp corners, dismiss on the left, confirm on the right, both buttons at least 48 dp. `destructive`
@@ -172,7 +178,7 @@ Until the permissions are granted it shows an `EmptyState` (tonal `icon`, `title
 - `CallActionButton(icon, label, onClick, checked?, stateDescription?, enabled, size)`: round tonal action of the call grid;
   `checked` null = plain button, otherwise an on/off control that fills with the primary colour and morphs from a circle to a
   rounded square. `stateDescription` is what TalkBack says ("On", "Off", the audio route).
-- `BrandBackground { }`: surface + teal wash + faint mint glow. `PulsingRing(active) { avatar }`: expanding ring around the avatar
+- `BrandBackground { }`: surface + green wash + faint mint glow. `PulsingRing(active) { avatar }`: expanding ring around the avatar
   while ringing (nothing with reduced motion).
 
 ## 6. Rules for building a screen
@@ -193,7 +199,7 @@ Until the permissions are granted it shows an `EmptyState` (tonal `icon`, `title
 
 | Area | Before (0.1.0) | After |
 |---|---|---|
-| Colour | wallpaper colours only | deep teal and mint brand scheme; Material You is an option |
+| Colour | wallpaper colours only | green and mint brand scheme; Material You is an option |
 | Type / shape | stock M3, 12 to 16 dp cards | one weight-tuned scale, 24 to 28 dp radii, spacing tokens |
 | Keypad | grey keys on a flat page, bare number, chips for SIM, plain suggestion rows | pill number display (last digits kept), rounded-square tonal keys with pressed feedback, big green call pill, SIM segmented control, suggestion cards with avatar/business icon and category chip, banner for default-phone offer |
 | Incoming call | "#" avatar, plain text buttons | big avatar or business icon with pulsing ring, large name, number and SIM secondary, spam/business banner, large round Answer/Decline with labels |

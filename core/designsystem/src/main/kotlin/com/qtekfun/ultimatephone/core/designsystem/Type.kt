@@ -16,11 +16,11 @@ private val Base = Typography()
  * - label: captions, chips, button text, section headers.
  */
 internal val AppTypography = Typography(
-    displayLarge = Base.displayLarge.copy(fontWeight = FontWeight.Medium),
-    displayMedium = Base.displayMedium.copy(fontWeight = FontWeight.Medium),
-    displaySmall = Base.displaySmall.copy(fontWeight = FontWeight.Medium),
-    headlineLarge = Base.headlineLarge.copy(fontWeight = FontWeight.SemiBold),
-    headlineMedium = Base.headlineMedium.copy(fontWeight = FontWeight.SemiBold),
+    displayLarge = Base.displayLarge.copy(fontWeight = FontWeight.Bold),
+    displayMedium = Base.displayMedium.copy(fontWeight = FontWeight.Bold),
+    displaySmall = Base.displaySmall.copy(fontWeight = FontWeight.Bold),
+    headlineLarge = Base.headlineLarge.copy(fontWeight = FontWeight.Bold),
+    headlineMedium = Base.headlineMedium.copy(fontWeight = FontWeight.Bold),
     headlineSmall = Base.headlineSmall.copy(fontWeight = FontWeight.SemiBold),
     titleLarge = Base.titleLarge.copy(fontWeight = FontWeight.SemiBold),
     titleMedium = Base.titleMedium.copy(fontWeight = FontWeight.SemiBold),

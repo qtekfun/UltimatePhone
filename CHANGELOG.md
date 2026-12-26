@@ -3,6 +3,11 @@
 All notable changes to UltimatePhone. Versions follow [SemVer](https://semver.org/); the
 same text is kept under `fastlane/metadata/android/*/changelogs` for F-Droid.
 
+## [0.2.0]
+
+- New look, with Material 3 Expressive: the green of the icon through the whole app, avatars with a shape of their own for each person, button groups, rows on separate cards and springier screen changes.
+- On tablets and unfolded phones the tabs move to the side.
+
 ## [0.1.9]
 
 - Contacts now has its own icon and its own window. The Contacts tab in the phone stays, and the icon can be hidden in Settings.

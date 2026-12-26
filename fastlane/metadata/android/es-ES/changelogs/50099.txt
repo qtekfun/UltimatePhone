@@ -1,0 +1,4 @@
+- Widget de favoritos: toca uno y se abre el teclado con el número puesto.
+- Al mantener pulsados los iconos sale «Contacto nuevo» y, en el del teléfono, tus primeros favoritos.
+- Importa los contactos guardados en la SIM.
+- Los nombres bajo los iconos siguen el idioma del móvil: Teléfono y Contactos.

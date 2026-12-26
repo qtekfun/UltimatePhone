@@ -7,7 +7,9 @@ import com.qtekfun.ultimatephone.core.contacts.ContactAccount
 import com.qtekfun.ultimatephone.core.contacts.ContactsManager
 import com.qtekfun.ultimatephone.core.contacts.DuplicateDetector
 import com.qtekfun.ultimatephone.core.contacts.ImportDuplicates
+import com.qtekfun.ultimatephone.core.contacts.SimContacts
 import com.qtekfun.ultimatephone.core.contacts.VCardContact
+import com.qtekfun.ultimatephone.core.contacts.VCardParseResult
 import com.qtekfun.ultimatephone.core.phonenumber.PhoneNormalizer
 import com.qtekfun.ultimatephone.core.telecom.RegionProvider
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -57,6 +59,7 @@ sealed interface ImportState {
 class VCardImportViewModel @Inject constructor(
     private val contacts: ContactsManager,
     private val transfer: VCardTransfer,
+    private val sim: SimContacts,
     private val normalizer: PhoneNormalizer,
     private val regionProvider: RegionProvider
 ) : ViewModel() {
@@ -66,10 +69,14 @@ class VCardImportViewModel @Inject constructor(
     /** True once the picker has been opened by the screen, so a rotation does not open it again. */
     var pickerOpened = false
 
-    fun load(uri: Uri) {
+    fun load(uri: Uri) = load { transfer.read(uri) }
+
+    fun loadSim() = load { sim.read() }
+
+    private fun load(read: suspend () -> VCardParseResult?) {
         _state.value = ImportState.Reading
         viewModelScope.launch {
-            val result = transfer.read(uri)
+            val result = read()
             if (result == null) {
                 _state.value = ImportState.Failed(unreadable = true)
                 return@launch

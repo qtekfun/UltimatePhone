@@ -17,6 +17,7 @@ import com.qtekfun.ultimatephone.data.CallerLabelProvider
 import com.qtekfun.ultimatephone.data.DataStartup
 import com.qtekfun.ultimatephone.data.DefaultInstalledPackLookups
 import com.qtekfun.ultimatephone.di.ApplicationScope
+import com.qtekfun.ultimatephone.favorites.FavoritesPublisher
 import com.qtekfun.ultimatephone.recording.RecordingCoordinator
 import com.qtekfun.ultimatephone.screening.DecisionEngine
 import com.qtekfun.ultimatephone.sync.SyncScheduler
@@ -55,6 +56,9 @@ class UltimatePhoneApp : Application() {
 
     @Inject
     lateinit var recordingCoordinator: Lazy<RecordingCoordinator>
+
+    @Inject
+    lateinit var favorites: Lazy<FavoritesPublisher>
 
     @Inject
     lateinit var engine: Lazy<DecisionEngine>
@@ -103,6 +107,7 @@ class UltimatePhoneApp : Application() {
         appScope.launch { safely("engine") { engine.get().warmUp() } }
         safely("sync") { syncScheduler.get().start() }
         safely("recording") { recordingCoordinator.get().start() }
+        appScope.launch { safely("favorites") { favorites.get().follow() } }
         appScope.launch { safely("data") { dataStartup.get().run() } }
     }
 

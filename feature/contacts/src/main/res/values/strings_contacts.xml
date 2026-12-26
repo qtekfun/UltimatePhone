@@ -124,4 +124,12 @@
         <item quantity="one">Delete %d contact?</item>
         <item quantity="other">Delete %d contacts?</item>
     </plurals>
+
+    <!-- Contacts kept on the SIM cards -->
+    <string name="contacts_import_sim">Import from SIM</string>
+    <string name="contacts_import_sim_again">Read the SIM again</string>
+    <string name="contacts_import_sim_reading">Reading the SIM…</string>
+    <string name="contacts_import_sim_unreadable">No SIM could be read</string>
+    <string name="contacts_import_sim_none">There are no contacts on the SIM</string>
+    <string name="contacts_import_sim_failed_body">Check that the SIM is in the phone and unlocked.</string>
 </resources>

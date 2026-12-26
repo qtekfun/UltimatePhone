@@ -127,4 +127,12 @@
         <item quantity="many">¿Eliminar %d contactos?</item>
         <item quantity="other">¿Eliminar %d contactos?</item>
     </plurals>
+
+    <!-- Contacts kept on the SIM cards -->
+    <string name="contacts_import_sim">Importar de la SIM</string>
+    <string name="contacts_import_sim_again">Leer la SIM de nuevo</string>
+    <string name="contacts_import_sim_reading">Leyendo la SIM…</string>
+    <string name="contacts_import_sim_unreadable">No se pudo leer ninguna SIM</string>
+    <string name="contacts_import_sim_none">No hay contactos en la SIM</string>
+    <string name="contacts_import_sim_failed_body">Comprueba que la SIM está en el teléfono y desbloqueada.</string>
 </resources>

@@ -118,7 +118,8 @@ fun ContactsListScreen(
     onOpenGroups: () -> Unit = {},
     onAddGroup: () -> Unit = {},
     onOpenDuplicates: () -> Unit = {},
-    onOpenImport: () -> Unit = {}
+    onOpenImport: () -> Unit = {},
+    onOpenSimImport: () -> Unit = {}
 ) {
     PermissionGate(
         permissions = listOf(Manifest.permission.READ_CONTACTS, Manifest.permission.WRITE_CONTACTS),
@@ -126,7 +127,7 @@ fun ContactsListScreen(
         buttonLabel = stringResource(R.string.contacts_permission_button),
         icon = Icons.Filled.Contacts
     ) {
-        ContactsListContentScreen(onOpenContact, onAddContact, onOpenGroups, onAddGroup, onOpenDuplicates, onOpenImport)
+        ContactsListContentScreen(onOpenContact, onAddContact, onOpenGroups, onAddGroup, onOpenDuplicates, onOpenImport, onOpenSimImport)
     }
 }
 
@@ -139,6 +140,7 @@ private fun ContactsListContentScreen(
     onAddGroup: () -> Unit,
     onOpenDuplicates: () -> Unit,
     onOpenImport: () -> Unit,
+    onOpenSimImport: () -> Unit,
     viewModel: ContactsListViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -195,6 +197,7 @@ private fun ContactsListContentScreen(
                     onOpenGroups = onOpenGroups,
                     onOpenDuplicates = onOpenDuplicates,
                     onOpenImport = onOpenImport,
+                    onOpenSimImport = onOpenSimImport,
                     onExportAll = { exportLauncher.launch(viewModel.prepareExport(all = true)) }
                 )
             }
@@ -303,7 +306,7 @@ private fun FloatingActionButtonMenuScope.AddMenuEntry(icon: ImageVector, label:
 }
 
 @Composable
-private fun MoreMenu(onOpenGroups: () -> Unit, onOpenDuplicates: () -> Unit, onOpenImport: () -> Unit, onExportAll: () -> Unit) {
+private fun MoreMenu(onOpenGroups: () -> Unit, onOpenDuplicates: () -> Unit, onOpenImport: () -> Unit, onOpenSimImport: () -> Unit, onExportAll: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.contactsadv_menu_more)) }
@@ -311,6 +314,7 @@ private fun MoreMenu(onOpenGroups: () -> Unit, onOpenDuplicates: () -> Unit, onO
             MenuItem(R.string.contactsadv_menu_groups, onClick = { menu = false }, action = onOpenGroups)
             MenuItem(R.string.contactsadv_menu_duplicates, onClick = { menu = false }, action = onOpenDuplicates)
             MenuItem(R.string.contactsadv_menu_import, onClick = { menu = false }, action = onOpenImport)
+            MenuItem(R.string.contacts_import_sim, onClick = { menu = false }, action = onOpenSimImport)
             MenuItem(R.string.contactsadv_menu_export_all, onClick = { menu = false }, action = onExportAll)
         }
     }

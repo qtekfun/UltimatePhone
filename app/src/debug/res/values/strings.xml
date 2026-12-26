@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The debug build has its own id (applicationIdSuffix). -->
+    <string name="application_id" translatable="false">com.qtekfun.ultimatephone.debug</string>
+</resources>

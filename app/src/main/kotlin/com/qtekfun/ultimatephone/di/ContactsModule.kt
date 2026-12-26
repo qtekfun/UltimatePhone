@@ -3,6 +3,7 @@ package com.qtekfun.ultimatephone.di
 import android.content.Context
 import com.qtekfun.ultimatephone.core.contacts.ContactsManager
 import com.qtekfun.ultimatephone.core.contacts.ContactsRepository
+import com.qtekfun.ultimatephone.core.contacts.SimContacts
 import com.qtekfun.ultimatephone.core.contacts.SystemContactsRepository
 import com.qtekfun.ultimatephone.core.phonenumber.PhoneNormalizer
 import com.qtekfun.ultimatephone.core.telecom.RegionProvider
@@ -21,6 +22,9 @@ object ContactsModule {
     @Singleton
     fun contactsManager(@ApplicationContext context: Context, normalizer: PhoneNormalizer, regionProvider: RegionProvider): ContactsManager =
         SystemContactsRepository(context, normalizer, regionProvider = { regionProvider.defaultRegion() })
+
+    @Provides
+    fun simContacts(@ApplicationContext context: Context): SimContacts = SimContacts(context)
 
     @Provides
     fun contactsRepository(manager: ContactsManager): ContactsRepository = manager

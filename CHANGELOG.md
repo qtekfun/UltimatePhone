@@ -8,6 +8,7 @@ same text is kept under `fastlane/metadata/android/*/changelogs` for F-Droid.
 - New call screen: drag right to answer or left to decline. Let go halfway and nothing happens.
 - Prefer buttons? Turn off "Slide to answer" in Settings. With a screen reader or very large text you always get buttons.
 - During a call, phone, speaker and Bluetooth are one tap away, with no menu, and the controls sit together at the bottom.
+- Fix: with the dark theme the name of the caller was black.
 
 ## [0.5.2]
 

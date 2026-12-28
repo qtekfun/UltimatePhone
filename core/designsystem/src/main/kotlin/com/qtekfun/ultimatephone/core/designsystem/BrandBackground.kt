@@ -10,8 +10,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.State
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,9 +47,11 @@ fun BrandBackground(modifier: Modifier = Modifier, content: @Composable BoxScope
                     radius = size.width * 0.8f
                 )
             )
-        },
-        content = content
-    )
+        }
+    ) {
+        // Not a Surface, so it has to say itself that text is light on dark: without this it stays black in the dark theme.
+        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) { content() }
+    }
 }
 
 private const val RING_PERIOD_MS = 2000

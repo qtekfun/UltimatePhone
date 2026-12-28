@@ -7,11 +7,9 @@ ui_dump() {
   adb exec-out cat /data/local/tmp/ui.xml
 }
 
-# tap_text <regex> [seconds to wait afterwards]: taps the centre of the first element whose first text line (or content
-# description) matches the regex, preferring clickable ones. Returns 1 when nothing matches.
-tap_text() {
-  local pat="$1" wait="${2:-2}" xy
-  xy=$(ui_dump | python3 -c '
+# find_text <regex>: prints the centre of the first element whose first text line (or content description) matches.
+find_text() {
+  ui_dump | python3 -c '
 import re, sys
 import xml.etree.ElementTree as ET
 pat = re.compile(sys.argv[1])
@@ -34,8 +32,24 @@ for n in root.iter("node"):
             best = cand
 if best is None:
     sys.exit(1)
-print(best[0], best[1])' "$pat") || { echo "not found: $pat"; return 1; }
+print(best[0], best[1])' "$1"
+}
+
+# tap_text <regex> [seconds to wait afterwards]: taps the centre of the first element whose first text line (or content
+# description) matches the regex, preferring clickable ones. Returns 1 when nothing matches.
+tap_text() {
+  local pat="$1" wait="${2:-2}" xy
+  xy=$(find_text "$pat") || { echo "not found: $pat"; return 1; }
   # shellcheck disable=SC2086
   adb shell input tap $xy
   sleep "$wait"
+}
+
+# slide_call <right|left>: drags the handle of the incoming call, right to answer and left to decline.
+slide_call() {
+  local xy x y to
+  xy=$(find_text '^(Incoming call\. Drag|Llamada entrante\. Desliza)') || { echo "no call slider"; return 1; }
+  read -r x y <<< "$xy"
+  if [ "$1" = right ]; then to=$((x + 420)); else to=$((x - 420)); fi
+  adb shell input swipe "$x" "$y" "$to" "$y" 600
 }

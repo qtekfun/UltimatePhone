@@ -1,0 +1,4 @@
+- Nueva pantalla de llamada: desliza a la derecha para contestar o a la izquierda para rechazar. Si sueltas a medias, no pasa nada.
+- ¿Prefieres botones? Desactiva «Deslizar para contestar» en Ajustes. Con lector de pantalla o texto muy grande siempre hay botones.
+- En llamada, teléfono, altavoz y Bluetooth a un toque, y los controles juntos abajo.
+- Arreglo: en el tema oscuro el nombre de quien llama salía en negro.

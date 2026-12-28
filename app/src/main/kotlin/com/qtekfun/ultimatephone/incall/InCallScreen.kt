@@ -8,9 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -30,37 +28,21 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.CallMerge
-import androidx.compose.material.icons.automirrored.filled.CallSplit
-import androidx.compose.material.icons.automirrored.filled.Message
-import androidx.compose.material.icons.automirrored.filled.VolumeUp
-import androidx.compose.material.icons.filled.Bluetooth
 import androidx.compose.material.icons.filled.CallEnd
-import androidx.compose.material.icons.filled.Dialpad
-import androidx.compose.material.icons.filled.Headset
-import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.MicOff
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PersonAdd
-import androidx.compose.material.icons.filled.PhoneInTalk
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SimCard
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -68,7 +50,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -86,7 +67,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.qtekfun.ultimatephone.R
 import com.qtekfun.ultimatephone.core.designsystem.AvatarStyled
 import com.qtekfun.ultimatephone.core.designsystem.BrandBackground
-import com.qtekfun.ultimatephone.core.designsystem.CallActionButton
 import com.qtekfun.ultimatephone.core.designsystem.CallButtonKind
 import com.qtekfun.ultimatephone.core.designsystem.CallPillButton
 import com.qtekfun.ultimatephone.core.designsystem.PulsingRing
@@ -95,7 +75,6 @@ import com.qtekfun.ultimatephone.core.designsystem.StatusChip
 import com.qtekfun.ultimatephone.core.designsystem.motionEffectsSpec
 import com.qtekfun.ultimatephone.core.designsystem.motionSpatialSpec
 import com.qtekfun.ultimatephone.core.designsystem.tabularFigures
-import com.qtekfun.ultimatephone.core.telecom.AudioRoute
 import com.qtekfun.ultimatephone.core.telecom.CallDurationFormatter
 import com.qtekfun.ultimatephone.core.telecom.CallInfo
 import com.qtekfun.ultimatephone.core.telecom.CallStatus
@@ -104,7 +83,6 @@ import com.qtekfun.ultimatephone.feature.data.businessCategoryLabel
 import com.qtekfun.ultimatephone.feature.data.businessIcon
 import com.qtekfun.ultimatephone.feature.spam.CallSpamPanel
 import com.qtekfun.ultimatephone.feature.spam.CallSpamUi
-import com.qtekfun.ultimatephone.recording.RecordingUi
 import kotlinx.coroutines.delay
 
 private const val ENDED_DELAY_MS = 1500L
@@ -119,15 +97,15 @@ private val KEY_PRESSED_CORNER = 18.dp
 private val HANGUP_MAX_WIDTH = 360.dp
 
 /** What the layout needs to know about the space it has. */
-private data class CallLayout(val landscape: Boolean, val compact: Boolean) {
+internal data class CallLayout(val landscape: Boolean, val compact: Boolean) {
     val avatarSize: Dp get() = if (compact) 72.dp else 168.dp
-    val actionSize: Dp get() = if (compact) 64.dp else 88.dp
-    val answerHeight: Dp get() = if (compact) 80.dp else 112.dp
-    val hangupHeight: Dp get() = if (compact) 64.dp else 72.dp
+    val tileHeight: Dp get() = if (compact) 64.dp else 80.dp
+    val answerHeight: Dp get() = if (compact) 76.dp else 92.dp
+    val hangupHeight: Dp get() = if (compact) 60.dp else 72.dp
 }
 
 @Composable
-fun InCallScreen(viewModel: InCallViewModel, onAddCall: () -> Unit, onFinished: () -> Unit, onWhyFlagged: (String) -> Unit = {}) {
+fun InCallScreen(viewModel: InCallViewModel, slideToAnswer: Boolean, onAddCall: () -> Unit, onFinished: () -> Unit, onWhyFlagged: (String) -> Unit = {}) {
     val calls by viewModel.calls.collectAsStateWithLifecycle()
     val audio by viewModel.audio.collectAsStateWithLifecycle()
     val spam by viewModel.spam.collectAsStateWithLifecycle()
@@ -182,16 +160,20 @@ fun InCallScreen(viewModel: InCallViewModel, onAddCall: () -> Unit, onFinished: 
                                 onCancel = { viewModel.hangup(primary) }
                             )
                         } else if (primary.status == CallStatus.RINGING) {
-                            RingingControls(
-                                layout = layout,
-                                modifier = modifier,
-                                hasOtherCall = calls.any { it.id != primary.id && it.status != CallStatus.HOLDING },
-                                canMessage = primary.canRespondViaText,
-                                onAnswer = { viewModel.answer(primary) },
-                                onEndAndAnswer = { viewModel.endAndAnswer(primary) },
-                                onReject = { viewModel.reject(primary) },
-                                onRejectWithMessage = { message -> viewModel.rejectWithMessage(primary, message) }
-                            )
+                            // Keyed by the call: a slider left at one end must not carry over to the next caller.
+                            key(primary.id) {
+                                RingingControls(
+                                    layout = layout,
+                                    modifier = modifier,
+                                    slideToAnswer = slideToAnswer,
+                                    activeCall = calls.firstOrNull { it.id != primary.id && it.status != CallStatus.HOLDING }?.title,
+                                    canMessage = primary.canRespondViaText,
+                                    onAnswer = { viewModel.answer(primary) },
+                                    onEndAndAnswer = { viewModel.endAndAnswer(primary) },
+                                    onReject = { viewModel.reject(primary) },
+                                    onRejectWithMessage = { message -> viewModel.rejectWithMessage(primary, message) }
+                                )
+                            }
                         } else {
                             OngoingControls(
                                 modifier = modifier,
@@ -412,84 +394,6 @@ private fun OtherCallCard(call: CallInfo, onSwap: () -> Unit) {
 }
 
 /**
- * Decline and Answer: big, labelled, at the bottom where the thumb rests. With a call already up, Answer holds it and
- * "End and answer" ends it first. "Decline with a message" appears when the network can text the caller.
- */
-@Composable
-private fun RingingControls(
-    layout: CallLayout,
-    modifier: Modifier,
-    hasOtherCall: Boolean,
-    canMessage: Boolean,
-    onAnswer: () -> Unit,
-    onEndAndAnswer: () -> Unit,
-    onReject: () -> Unit,
-    onRejectWithMessage: (String) -> Unit
-) {
-    var choosingMessage by remember { mutableStateOf(false) }
-    Column(modifier = modifier.padding(vertical = Spacing.Large), horizontalAlignment = Alignment.CenterHorizontally) {
-        if (hasOtherCall) {
-            TextButton(onClick = onEndAndAnswer, modifier = Modifier.heightIn(min = MIN_TOUCH_TARGET)) {
-                Text(stringResource(R.string.incall_end_and_answer), style = MaterialTheme.typography.titleMedium)
-            }
-        }
-        // Half of the width each, with a clear gap: hard to miss and hard to mix up.
-        Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Spacing.Medium)) {
-            val half = Modifier.weight(1f).fillMaxHeight()
-            CallPillButton(CallButtonKind.Decline, stringResource(R.string.incall_decline), onReject, half, layout.answerHeight, stacked = true)
-            val answerLabel = stringResource(if (hasOtherCall) R.string.incall_hold_and_answer else R.string.incall_answer)
-            CallPillButton(CallButtonKind.Answer, answerLabel, onAnswer, half, layout.answerHeight, stacked = true)
-        }
-        if (canMessage) {
-            TextButton(onClick = { choosingMessage = true }, modifier = Modifier.padding(top = Spacing.Small).heightIn(min = MIN_TOUCH_TARGET)) {
-                Icon(Icons.AutoMirrored.Filled.Message, contentDescription = null)
-                Spacer(Modifier.width(Spacing.Small))
-                Text(stringResource(R.string.incall_decline_with_message))
-            }
-        }
-    }
-    if (choosingMessage) {
-        QuickResponseDialog(
-            onDismiss = { choosingMessage = false },
-            onSend = { message ->
-                choosingMessage = false
-                onRejectWithMessage(message)
-            }
-        )
-    }
-}
-
-/** The canned replies of the stock call screen, plus one the user writes. */
-@Composable
-private fun QuickResponseDialog(onDismiss: () -> Unit, onSend: (String) -> Unit) {
-    val replies = stringArrayResource(R.array.incall_quick_responses)
-    var custom by remember { mutableStateOf("") }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.incall_decline_with_message)) },
-        text = {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                replies.forEach { reply ->
-                    TextButton(onClick = { onSend(reply) }, modifier = Modifier.fillMaxWidth().heightIn(min = MIN_TOUCH_TARGET)) {
-                        Text(reply, modifier = Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyLarge)
-                    }
-                }
-                OutlinedTextField(
-                    value = custom,
-                    onValueChange = { custom = it },
-                    label = { Text(stringResource(R.string.incall_custom_message)) },
-                    modifier = Modifier.fillMaxWidth().padding(top = Spacing.Small)
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { onSend(custom) }, enabled = custom.isNotBlank()) { Text(stringResource(R.string.incall_send_message)) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.incall_message_cancel)) } }
-    )
-}
-
-/**
  * The phone has several SIMs and none is the default for calls: one large button per SIM, an option to remember the choice
  * for the number, and a way out. The call is not placed until a SIM is picked.
  */
@@ -539,177 +443,6 @@ private fun SimChoiceControls(modifier: Modifier, call: CallInfo, onSelect: (Sim
             modifier = Modifier.padding(top = Spacing.Medium).fillMaxWidth().widthIn(max = HANGUP_MAX_WIDTH)
         )
     }
-}
-
-/** One action of the grid, with its label. */
-private class CallAction(val key: String, val content: @Composable RowScope.() -> Unit)
-
-@Composable
-private fun OngoingControls(
-    modifier: Modifier,
-    layout: CallLayout,
-    call: CallInfo,
-    hasOtherCall: Boolean,
-    muted: Boolean,
-    route: AudioRoute,
-    availableRoutes: Set<AudioRoute>,
-    keypadShown: Boolean,
-    onMute: () -> Unit,
-    onKeypad: () -> Unit,
-    onRoute: (AudioRoute) -> Unit,
-    onHold: () -> Unit,
-    onAddCall: () -> Unit,
-    onMerge: () -> Unit,
-    recording: RecordingUi,
-    onRecord: () -> Unit,
-    onHangup: () -> Unit
-) {
-    val size = layout.actionSize
-    val holding = call.status == CallStatus.HOLDING
-    val on = stringResource(R.string.incall_state_on)
-    val off = stringResource(R.string.incall_state_off)
-    fun state(checked: Boolean) = if (checked) on else off
-    // Hold and merge only appear when they can do something.
-    val actions = buildList {
-        add(
-            CallAction("mute") {
-                CallActionButton(
-                    icon = if (muted) Icons.Filled.MicOff else Icons.Filled.Mic,
-                    label = stringResource(R.string.incall_mute),
-                    onClick = onMute,
-                    checked = muted,
-                    stateDescription = state(muted),
-                    size = size,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-        )
-        add(
-            CallAction("keypad") {
-                CallActionButton(
-                    icon = Icons.Filled.Dialpad,
-                    label = stringResource(R.string.incall_keypad),
-                    onClick = onKeypad,
-                    checked = keypadShown,
-                    stateDescription = state(keypadShown),
-                    size = size,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-        )
-        add(CallAction("audio") { RouteAction(route, availableRoutes, onRoute, size, Modifier.weight(1f)) })
-        if (call.canHold || holding) {
-            add(
-                CallAction("hold") {
-                    CallActionButton(
-                        icon = if (holding) Icons.Filled.PlayArrow else Icons.Filled.Pause,
-                        label = stringResource(R.string.incall_hold),
-                        onClick = onHold,
-                        checked = holding,
-                        stateDescription = state(holding),
-                        size = size,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            )
-        }
-        add(
-            CallAction("add") {
-                CallActionButton(
-                    icon = Icons.Filled.PersonAdd,
-                    label = stringResource(R.string.incall_add_call),
-                    onClick = onAddCall,
-                    size = size,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-        )
-        if (recording.available || recording.isBusy) {
-            add(CallAction("record") { RecordAction(recording, onRecord, size, Modifier.weight(1f)) })
-        }
-        if (hasOtherCall || call.canMerge || call.isConference) {
-            add(
-                CallAction("merge") {
-                    CallActionButton(
-                        icon = if (call.isConference) Icons.AutoMirrored.Filled.CallSplit else Icons.AutoMirrored.Filled.CallMerge,
-                        label = stringResource(R.string.incall_merge),
-                        onClick = onMerge,
-                        checked = call.isConference,
-                        stateDescription = state(call.isConference),
-                        enabled = hasOtherCall || call.canMerge,
-                        size = size,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            )
-        }
-    }
-    Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
-        // The grid gives way (and scrolls) before the hang-up button does.
-        Column(
-            modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(Spacing.Medium)
-        ) {
-            actions.chunked(GRID_COLUMNS).forEach { rowActions ->
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.Small), verticalAlignment = Alignment.Top) {
-                    rowActions.forEach { action -> action.content(this) }
-                    repeat(GRID_COLUMNS - rowActions.size) { Spacer(Modifier.weight(1f)) }
-                }
-            }
-        }
-        // The most important control: wide, red, centred, at the bottom where the thumb rests.
-        CallPillButton(
-            kind = CallButtonKind.End,
-            label = stringResource(R.string.incall_end_call),
-            onClick = onHangup,
-            modifier = Modifier.padding(top = Spacing.Large).fillMaxWidth().widthIn(max = HANGUP_MAX_WIDTH),
-            height = layout.hangupHeight
-        )
-    }
-}
-
-private const val GRID_COLUMNS = 3
-
-/** One button: toggles the speaker, or opens a menu when Bluetooth or a headset is available too. */
-@Composable
-private fun RouteAction(route: AudioRoute, available: Set<AudioRoute>, onRoute: (AudioRoute) -> Unit, size: Dp, modifier: Modifier) {
-    var menu by remember { mutableStateOf(false) }
-    val several = available.count { it != AudioRoute.EARPIECE } > 1 || (AudioRoute.BLUETOOTH in available || AudioRoute.WIRED_HEADSET in available)
-    val icon = when (route) {
-        AudioRoute.SPEAKER -> Icons.AutoMirrored.Filled.VolumeUp
-        AudioRoute.BLUETOOTH -> Icons.Filled.Bluetooth
-        AudioRoute.WIRED_HEADSET -> Icons.Filled.Headset
-        AudioRoute.EARPIECE -> Icons.Filled.PhoneInTalk
-    }
-    Box(modifier = modifier, contentAlignment = Alignment.TopCenter) {
-        // A plain button for TalkBack (it announces the current route); it looks "on" when the sound is not in the earpiece.
-        CallActionButton(
-            icon = icon,
-            label = stringResource(R.string.incall_audio),
-            onClick = { if (several) menu = true else onRoute(if (route == AudioRoute.SPEAKER) AudioRoute.EARPIECE else AudioRoute.SPEAKER) },
-            active = route != AudioRoute.EARPIECE,
-            stateDescription = stringResource(routeName(route)),
-            size = size
-        )
-        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-            available.forEach { option ->
-                DropdownMenuItem(
-                    text = { Text(stringResource(routeName(option))) },
-                    onClick = {
-                        menu = false
-                        onRoute(option)
-                    }
-                )
-            }
-        }
-    }
-}
-
-private fun routeName(route: AudioRoute): Int = when (route) {
-    AudioRoute.EARPIECE -> R.string.incall_route_earpiece
-    AudioRoute.SPEAKER -> R.string.incall_route_speaker
-    AudioRoute.BLUETOOTH -> R.string.incall_route_bluetooth
-    AudioRoute.WIRED_HEADSET -> R.string.incall_route_headset
 }
 
 @Composable

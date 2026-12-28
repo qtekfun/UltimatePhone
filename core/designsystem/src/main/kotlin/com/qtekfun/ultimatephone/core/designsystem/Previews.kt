@@ -3,8 +3,10 @@ package com.qtekfun.ultimatephone.core.designsystem
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Contacts
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Palette
@@ -71,16 +73,22 @@ private fun CallSample() {
             AvatarStyled(name = null, size = 56.dp, business = true)
             AvatarStyled(name = "Pizzeria", size = 56.dp, business = true, businessIcon = Icons.Filled.Contacts)
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Large)) {
-            CallPillButton(CallButtonKind.Decline, "Decline", onClick = {}, height = 104.dp, stacked = true)
-            CallPillButton(CallButtonKind.Answer, "Answer", onClick = {}, height = 104.dp, stacked = true)
+        CallSlider("Decline", "Answer", "Drag to answer or decline", onDecline = {}, onAnswer = {})
+        CallAnswerBar("Decline", "Answer", onDecline = {}, onAnswer = {})
+        CallTray {
+            CallSelector(
+                title = "Audio",
+                options = listOf(CallSelectorOption(0, "Phone", Icons.Filled.Call), CallSelectorOption(1, "Speaker", Icons.Filled.Mic)),
+                selected = 0,
+                onSelected = {}
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Small)) {
+                CallTile(Icons.Filled.Mic, "Mute", onClick = {}, checked = true, stateDescription = "On", modifier = Modifier.weight(1f))
+                CallTile(Icons.Filled.Mic, "Hold", onClick = {}, checked = false, stateDescription = "Off", modifier = Modifier.weight(1f))
+            }
+            CallTile(Icons.Filled.Contacts, "Add call", onClick = {}, inline = true, height = 56.dp)
+            CallPillButton(CallButtonKind.End, "End call", onClick = {}, modifier = Modifier.fillMaxWidth())
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Medium)) {
-            CallActionButton(Icons.Filled.Mic, "Mute", onClick = {}, checked = true, stateDescription = "On")
-            CallActionButton(Icons.Filled.Mic, "Hold", onClick = {}, checked = false, stateDescription = "Off")
-            CallActionButton(Icons.Filled.Contacts, "Add call", onClick = {})
-        }
-        CallPillButton(CallButtonKind.End, "End call", onClick = {})
     }
 }
 

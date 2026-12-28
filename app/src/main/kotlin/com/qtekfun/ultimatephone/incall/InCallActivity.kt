@@ -39,6 +39,7 @@ class InCallActivity : ComponentActivity() {
             UltimatePhoneTheme(mode = prefs.themeMode, useSystemColors = prefs.useSystemColors) {
                 InCallScreen(
                     viewModel = viewModel,
+                    slideToAnswer = prefs.slideToAnswer,
                     onAddCall = { startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) },
                     onFinished = { finish() },
                     onWhyFlagged = ::openWhyFlagged

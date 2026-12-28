@@ -89,6 +89,8 @@ class SettingsViewModel @Inject constructor(
 
     fun setLockPortrait(enabled: Boolean) = viewModelScope.launch { repository.setLockPortrait(enabled) }
 
+    fun setSlideToAnswer(enabled: Boolean) = viewModelScope.launch { repository.setSlideToAnswer(enabled) }
+
     fun setContactsIconShown(shown: Boolean) {
         contactsIcon.setShown(shown)
         _state.value = _state.value.copy(contactsIconShown = shown)

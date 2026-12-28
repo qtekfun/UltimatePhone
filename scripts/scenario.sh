@@ -14,6 +14,9 @@ tap() { adb shell input tap "$1" "$2"; sleep "${3:-2}"; }
 back() { adb shell input keyevent KEYCODE_BACK; sleep 2; }
 
 # Fails the run (but keeps going, to see every problem) if the app crashed or died.
+# The call state as Android sees it: 0 idle, 1 ringing, 2 in a call. With two SIM slots, the busiest one.
+call_state() { adb shell dumpsys telephony.registry | tr -d '\r' | sed -n 's/^ *mCallState=\([0-9]\).*/\1/p' | sort -n | tail -1; }
+
 check() {
   if adb logcat -d -b crash | grep -q "FATAL EXCEPTION"; then
     echo "::error::crash after: $1"
@@ -65,8 +68,18 @@ done
 adb shell input keyevent KEYCODE_HOME; sleep 1
 adb shell input keyevent KEYCODE_SLEEP; sleep 2
 adb emu gsm call "$CALLER"; sleep 7; check "incoming call"
-adb shell input keyevent KEYCODE_CALL; sleep 4; check "answered call"
+# The slider: right answers, left declines.
+slide_call right || fail=1
+sleep 4; check "answered call"
+[ "$(call_state)" = 2 ] || { echo "::error::sliding right did not answer (call state $(call_state))"; fail=1; }
 adb emu gsm cancel "$CALLER"; sleep 4; check "call ended"
+adb shell input keyevent KEYCODE_SLEEP; sleep 2
+adb emu gsm call "$CALLER"; sleep 7
+[ "$(call_state)" = 1 ] || { echo "::error::the second call does not ring (call state $(call_state))"; fail=1; }
+slide_call left || fail=1
+sleep 4; check "declined call"
+[ "$(call_state)" = 0 ] || { echo "::error::sliding left did not decline (call state $(call_state))"; fail=1; }
+adb emu gsm cancel "$CALLER" || true
 adb shell input keyevent KEYCODE_WAKEUP; sleep 2
 
 # Kill and start again: the previous run must not have left a crash report.

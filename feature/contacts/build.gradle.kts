@@ -7,7 +7,7 @@ plugins {
 }
 
 android {
-    namespace = "com.qtekfun.ultimatephone.feature.contacts"
+    namespace = "com.alforjadigital.ultimatephone.feature.contacts"
     buildFeatures {
         compose = true
     }

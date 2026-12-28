@@ -1,6 +1,6 @@
 # UltimatePhone design system
 
-Everything below lives in `:core:designsystem` (`com.qtekfun.ultimatephone.core.designsystem`). Screens never hard-code colours,
+Everything below lives in `:core:designsystem` (`com.alforjadigital.ultimatephone.core.designsystem`). Screens never hard-code colours,
 corner radii, spacing or text sizes: they use the theme, the tokens and the components listed here. Accessibility rules are in
 [ACCESSIBILITY.md](ACCESSIBILITY.md) and are already built into the components; keep them when you add a new one.
 

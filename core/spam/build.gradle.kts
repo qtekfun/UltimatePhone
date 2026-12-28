@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "com.qtekfun.ultimatephone.core.spam"
+    namespace = "com.alforjadigital.ultimatephone.core.spam"
 }
 
 room3 {

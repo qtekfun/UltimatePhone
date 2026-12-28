@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "com.qtekfun.ultimatephone.core.designsystem"
+    namespace = "com.alforjadigital.ultimatephone.core.designsystem"
     buildFeatures {
         compose = true
     }

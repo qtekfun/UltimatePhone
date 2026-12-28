@@ -3,7 +3,7 @@ plugins {
 }
 
 android {
-    namespace = "com.qtekfun.ultimatephone.core.calllog"
+    namespace = "com.alforjadigital.ultimatephone.core.calllog"
 }
 
 dependencies {

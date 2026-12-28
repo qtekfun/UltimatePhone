@@ -23,7 +23,7 @@ adb devices -l                       # note the serial of each phone
 adb -s <serial> install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-The package is `com.qtekfun.ultimatephone.debug`, so it can live next to any other app. Launch **UltimatePhone Spike**.
+The package is `com.alforjadigital.ultimatephone.debug`, so it can live next to any other app. Launch **UltimatePhone Spike**.
 
 Before the tests, in the app, in this order:
 
@@ -44,7 +44,7 @@ Tested by the owner on a third device, not on the two planned ones:
 
 | # | Test | realme RMX5210 | Evidence |
 |---|---|---|---|
-| 1 | Phone role | PASS: `role.dialer held=true`, `default_dialer = com.qtekfun.ultimatephone` (reboot not logged) | probe |
+| 1 | Phone role | PASS: `role.dialer held=true`, `default_dialer = com.alforjadigital.ultimatephone` (reboot not logged) | probe |
 | 4 | Pre-ring screening | PARTIAL: role granted and the service ran on an **outgoing** call, `decided_in=0ms`, `since_call_created=135ms`. Not yet measured on an incoming call | `[screen]` |
 | 6 | Dual SIM | PARTIAL: placing a call by SIM works and is reported as `slot0`; the phone has one SIM, so slot selection is untested | `[dial]`, `[incall]` |
 | 8 | Background | PARTIAL: Wi-Fi job and one-off job ran at once (`bucket=ACTIVE`); the 24 h run is not covered | `[bg]` |
@@ -79,7 +79,7 @@ off a phone:
 - Or from the computer (works on the debug build):
 
 ```sh
-adb -s <serial> exec-out run-as com.qtekfun.ultimatephone.debug cat files/spike-log.txt > spike-log-<device>.txt
+adb -s <serial> exec-out run-as com.alforjadigital.ultimatephone.debug cat files/spike-log.txt > spike-log-<device>.txt
 ```
 
 ## Test matrix
@@ -106,7 +106,7 @@ Result values: `PASS`, `FAIL`, `PARTIAL` (explain), `N/A`.
 
 Run during a real call (answer it, then start a source, speak for 5+ seconds, stop). Try with the speaker on and off.
 `peak=0` or `nonzero_samples=0/N` means the source produced silence. "Heard the other side" is a manual listening
-check: the files are in the app cache (`adb exec-out run-as com.qtekfun.ultimatephone.debug cat cache/probe-MIC.m4a > mic.m4a`).
+check: the files are in the app cache (`adb exec-out run-as com.alforjadigital.ultimatephone.debug cat cache/probe-MIC.m4a > mic.m4a`).
 
 | Source | Starts? | Speaker off: your voice / other side | Speaker on: your voice / other side | Peak amplitude | Notes |
 |---|---|---|---|---|---|

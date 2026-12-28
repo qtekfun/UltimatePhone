@@ -23,7 +23,7 @@ Un teléfono bonito y rápido que sustituye al «Teléfono de Google», con filt
 ## Decisiones cerradas
 | Tema | Decisión |
 |---|---|
-| Nombre | UltimatePhone, `com.qtekfun.ultimatephone` |
+| Nombre | UltimatePhone, `com.alforjadigital.ultimatephone` |
 | Rol | App de teléfono predeterminada + rol de filtrado de llamadas |
 | Contactos | Del sistema, no base propia |
 | Spam | Todo local, cero consultas online |

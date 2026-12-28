@@ -13,7 +13,7 @@
     <string name="settings_contacts_icon_summary">Opens Contacts as an app of its own. The Contacts tab stays here either way.</string>
 
     <!-- Home screen: icon shortcuts and favorites widget -->
-    <string name="application_id" translatable="false">com.qtekfun.ultimatephone</string>
+    <string name="application_id" translatable="false">com.alforjadigital.ultimatephone</string>
     <string name="shortcut_new_contact">New contact</string>
     <string name="widget_favorites_name">Favorites</string>
     <string name="widget_favorites_description">Your favorite contacts, ready to call.</string>

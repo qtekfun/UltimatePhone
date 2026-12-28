@@ -3,7 +3,7 @@ plugins {
 }
 
 android {
-    namespace = "com.qtekfun.ultimatephone.core.sync"
+    namespace = "com.alforjadigital.ultimatephone.core.sync"
 }
 
 dependencies {

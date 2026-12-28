@@ -5,7 +5,7 @@
 set -uo pipefail
 . "$(dirname "$0")/ui.sh"
 
-PKG=com.qtekfun.ultimatephone.debug
+PKG=com.alforjadigital.ultimatephone.debug
 OUT=${1:-screenshots}
 APK=app/build/outputs/apk/debug/app-debug.apk
 CALLER=5551234567 # a fictional number
@@ -33,7 +33,7 @@ for LOCALE in en-US es-ES; do
   adb shell content insert --uri content://com.android.contacts/data --bind raw_contact_id:i:1 --bind mimetype:s:vnd.android.cursor.item/postal-address_v2 --bind "data1:s:'Calle Mayor 1, Madrid'" || true
   adb shell content update --uri content://com.android.contacts/contacts/1 --bind starred:i:1 || true
 
-  adb shell am start -n "$PKG/com.qtekfun.ultimatephone.MainActivity" > /dev/null
+  adb shell am start -n "$PKG/com.alforjadigital.ultimatephone.MainActivity" > /dev/null
   sleep 7
   shot 01_welcome
   tap_text '^(Get started|Empezar)$' 3

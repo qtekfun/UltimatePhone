@@ -5,7 +5,7 @@
 set -uo pipefail
 . "$(dirname "$0")/ui.sh"
 
-PKG=com.qtekfun.ultimatephone.debug
+PKG=com.alforjadigital.ultimatephone.debug
 APK=app/build/outputs/apk/debug/app-debug.apk
 CALLER=5551234567 # fictional
 fail=0
@@ -45,7 +45,7 @@ adb shell content insert --uri content://com.android.contacts/data --bind raw_co
 adb shell content insert --uri content://com.android.contacts/data --bind raw_contact_id:i:1 --bind mimetype:s:vnd.android.cursor.item/phone_v2 --bind data1:s:+34612345678 || true
 adb logcat -c
 
-adb shell am start -n "$PKG/com.qtekfun.ultimatephone.MainActivity" > /dev/null
+adb shell am start -n "$PKG/com.alforjadigital.ultimatephone.MainActivity" > /dev/null
 sleep 7; check "start"
 
 tap_text '^(Get started|Empezar)$' 3; check "onboarding step 1"
@@ -84,7 +84,7 @@ adb shell input keyevent KEYCODE_WAKEUP; sleep 2
 
 # Kill and start again: the previous run must not have left a crash report.
 adb shell am force-stop "$PKG"
-adb shell am start -n "$PKG/com.qtekfun.ultimatephone.MainActivity" > /dev/null
+adb shell am start -n "$PKG/com.alforjadigital.ultimatephone.MainActivity" > /dev/null
 sleep 6; check "second start"
 
 if [ "$fail" -ne 0 ]; then echo "scenario FAILED"; exit 1; fi

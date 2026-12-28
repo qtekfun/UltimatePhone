@@ -1,6 +1,6 @@
 # UltimatePhone — paquete SDD
 
-App Android de **teléfono, contactos y filtro de spam 100 % local**, de la familia Ultimate (`com.qtekfun.ultimatephone`).
+App Android de **teléfono, contactos y filtro de spam 100 % local**, de la familia Ultimate (`com.alforjadigital.ultimatephone`).
 Pensada para ejecutarse de forma spec-driven, de una sola tirada, con la Fase 0 como único punto que necesita tu móvil.
 
 ## Contenido

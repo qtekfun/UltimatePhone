@@ -1,0 +1,1 @@
+- Arreglo: la pantalla de llamada giraba con el teléfono aunque «Bloquear orientación vertical» estuviera activado en Ajustes.

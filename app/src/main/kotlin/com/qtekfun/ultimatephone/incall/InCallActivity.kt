@@ -7,12 +7,14 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.qtekfun.ultimatephone.MainActivity
 import com.qtekfun.ultimatephone.core.designsystem.UltimatePhoneTheme
 import com.qtekfun.ultimatephone.core.telecom.InCallIntents
 import com.qtekfun.ultimatephone.navigation.WhyFlaggedLink
+import com.qtekfun.ultimatephone.orientationFor
 import com.qtekfun.ultimatephone.settings.SettingsRepository
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -32,6 +34,8 @@ class InCallActivity : ComponentActivity() {
         setContent {
             // The call screen follows the same light/dark and colour choices as the rest of the app.
             val prefs by settings.settings.collectAsStateWithLifecycle()
+            // The call screen honours the same "lock portrait" choice as the rest of the app.
+            LaunchedEffect(prefs.lockPortrait) { requestedOrientation = orientationFor(prefs.lockPortrait) }
             UltimatePhoneTheme(mode = prefs.themeMode, useSystemColors = prefs.useSystemColors) {
                 InCallScreen(
                     viewModel = viewModel,

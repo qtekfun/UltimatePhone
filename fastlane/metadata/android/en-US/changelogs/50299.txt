@@ -1,0 +1,1 @@
+- Fix: the call screen turned with the phone even with "Lock portrait orientation" on in Settings.

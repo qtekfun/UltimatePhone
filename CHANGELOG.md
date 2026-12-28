@@ -3,6 +3,12 @@
 All notable changes to UltimatePhone. Versions follow [SemVer](https://semver.org/); the
 same text is kept under `fastlane/metadata/android/*/changelogs` for F-Droid.
 
+## [0.6.0]
+
+- New call screen: drag right to answer or left to decline. Let go halfway and nothing happens.
+- Prefer buttons? Turn off "Slide to answer" in Settings. With a screen reader or very large text you always get buttons.
+- During a call, phone, speaker and Bluetooth are one tap away, with no menu, and the controls sit together at the bottom.
+
 ## [0.5.2]
 
 - Fix: the call screen turned with the phone even with "Lock portrait orientation" on in Settings.

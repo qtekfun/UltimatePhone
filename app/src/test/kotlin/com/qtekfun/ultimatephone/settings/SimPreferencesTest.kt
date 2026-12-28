@@ -37,6 +37,8 @@ class FakeSimSettings(initial: UserSettings = UserSettings()) : SettingsReposito
     override suspend fun setUseSystemColors(enabled: Boolean) = Unit
 
     override suspend fun setLockPortrait(enabled: Boolean) = Unit
+
+    override suspend fun setSlideToAnswer(enabled: Boolean) = Unit
 }
 
 private class RecordingPlacer : CallPlacer {

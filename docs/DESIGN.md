@@ -176,11 +176,16 @@ paints the confirm label in the error colour (the verb, such as "Delete", still 
 Until the permissions are granted it shows an `EmptyState` (tonal `icon`, `title`, the rationale and the button).
 
 ### Call parts
-- `CallPillButton(kind = Answer | Decline | End, label, onClick, height, stacked)`: wide pill with icon and label that turns into a rounded
-  square while pressed; `stacked` puts the label under the icon, for Decline and Answer side by side.
-- `CallActionButton(icon, label, onClick, checked?, stateDescription?, enabled, size)`: round tonal action of the call grid;
-  `checked` null = plain button, otherwise an on/off control that fills with the primary colour and morphs from a circle to a
-  rounded square. `stateDescription` is what TalkBack says ("On", "Off", the audio route).
+- `CallSlider(declineLabel, answerLabel, description, onDecline, onAnswer)`: answer (right, green) or decline (left, red) with one
+  drag from the centre. Under 68 % of the way it returns. The sides never swap, not even in right-to-left languages.
+- `CallAnswerBar(declineLabel, answerLabel, onDecline, onAnswer)`: the same choice as two joined buttons, Answer larger. Used when
+  "Slide to answer" is off, with a screen reader on, and with very large text.
+- `CallTray { }`: rounded panel at the bottom with all the controls of an ongoing call.
+- `CallSelector(title, options, selected, onSelected)`: groove with a sliding pill; the audio route.
+- `CallTile(icon, label, onClick, checked?, active, stateDescription?, inline)`: a control of the tray, label inside; `checked` null =
+  plain button, otherwise an on/off control that fills with the primary colour and tightens its corners.
+- `CallPillButton(kind = Answer | End, label, onClick, height)`: wide pill that turns into a rounded square while pressed. Hanging up
+  is always this button, never a drag: it has to be quick.
 - `BrandBackground { }`: surface + green wash + faint mint glow. `PulsingRing(active) { avatar }`: expanding ring around the avatar
   while ringing (nothing with reduced motion).
 
@@ -205,8 +210,8 @@ Until the permissions are granted it shows an `EmptyState` (tonal `icon`, `title
 | Colour | wallpaper colours only | green and mint brand scheme; Material You is an option |
 | Type / shape | stock M3, 12 to 16 dp cards | one weight-tuned scale, 24 to 28 dp radii, spacing tokens |
 | Keypad | grey keys on a flat page, bare number, chips for SIM, plain suggestion rows | bare large number (last digits kept), 70 dp pill keys that become rounded squares while pressed, wide green "Call" pill with a SIM button beside it, suggestion cards with avatar/business icon and category chip, banner for default-phone offer |
-| Incoming call | "#" avatar, plain text buttons | big avatar or business icon with pulsing ring, large name, number and SIM secondary, spam/business banner, large round Answer/Decline with labels |
-| Ongoing call | small tonal circles, no clear state | large avatar, tabular timer, 3-column grid of round actions with clear on/off, wide red End pill, backdrop |
+| Incoming call | "#" avatar, plain text buttons | big avatar or business icon with pulsing ring, large name, number and SIM secondary, spam/business banner, slider to answer or decline (or two joined buttons) |
+| Ongoing call | small tonal circles, no clear state | large avatar, tabular timer, one tray: audio selector, four tiles with clear on/off, "More" for the rest, wide red End pill; backdrop |
 | Recording / spam panel | red text row, grey cards | status chip with dot and timer, banners |
 | Onboarding | text on a plain page, thin progress bar | header icon per step, stepper, cards in `SettingsGroup`s |
 | Navigation | default bar | tonal bar, fade-through between tabs (no animation when reduced) |

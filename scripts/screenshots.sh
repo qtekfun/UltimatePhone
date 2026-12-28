@@ -62,8 +62,14 @@ for LOCALE in en-US es-ES; do
   adb shell input keyevent KEYCODE_SLEEP; sleep 2
   adb emu gsm call "$CALLER"; sleep 7
   shot 09_incoming_call
-  adb shell input keyevent KEYCODE_CALL; sleep 4
+  slide_call right || adb shell input keyevent KEYCODE_CALL
+  sleep 4
   shot 10_in_call
+  tap_text '^(More|Más)$' 2 && { shot 10b_in_call_more; tap_text '^(More|Más)$' 2; }
+  tap_text '^(Keypad|Teclado)$' 2 && { shot 10c_in_call_keypad; tap_text '^(Keypad|Teclado)$' 2; }
+  adb shell cmd uimode night yes; sleep 3
+  shot 10d_in_call_dark
+  adb shell cmd uimode night no
   adb emu gsm cancel "$CALLER"; sleep 3
   adb shell input keyevent KEYCODE_WAKEUP; sleep 1
 done

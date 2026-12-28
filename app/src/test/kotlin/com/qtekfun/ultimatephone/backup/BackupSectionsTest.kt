@@ -58,6 +58,10 @@ private class FakeSettings : SettingsRepository {
     override suspend fun setLockPortrait(enabled: Boolean) {
         settings.value = settings.value.copy(lockPortrait = enabled)
     }
+
+    override suspend fun setSlideToAnswer(enabled: Boolean) {
+        settings.value = settings.value.copy(slideToAnswer = enabled)
+    }
 }
 
 private class FakeSpamSettings : SpamSettingsRepository {

@@ -5,4 +5,6 @@
     <string name="design_system_colors_summary">Follow your wallpaper (Material You) instead of the app\'s teal and mint.</string>
     <string name="settings_lock_portrait_title">Lock portrait orientation</string>
     <string name="settings_lock_portrait_summary">Keep the app upright instead of rotating with the phone.</string>
+    <string name="settings_slide_to_answer_title">Slide to answer</string>
+    <string name="settings_slide_to_answer_summary">Drag right to answer and left to decline. Off, you get two buttons.</string>
 </resources>

@@ -65,8 +65,17 @@ done
 adb shell input keyevent KEYCODE_HOME; sleep 1
 adb shell input keyevent KEYCODE_SLEEP; sleep 2
 adb emu gsm call "$CALLER"; sleep 7; check "incoming call"
-adb shell input keyevent KEYCODE_CALL; sleep 4; check "answered call"
+# The slider: right answers, left declines. The modem of the emulator says what became of the call.
+slide_call right || fail=1
+sleep 4; check "answered call"
+adb emu gsm list | grep -q "$CALLER.*active" || { echo "::error::sliding right did not answer"; adb emu gsm list; fail=1; }
 adb emu gsm cancel "$CALLER"; sleep 4; check "call ended"
+adb shell input keyevent KEYCODE_SLEEP; sleep 2
+adb emu gsm call "$CALLER"; sleep 7
+slide_call left || fail=1
+sleep 4; check "declined call"
+if adb emu gsm list | grep -q "$CALLER"; then echo "::error::sliding left did not decline"; adb emu gsm list; fail=1; fi
+adb emu gsm cancel "$CALLER" || true
 adb shell input keyevent KEYCODE_WAKEUP; sleep 2
 
 # Kill and start again: the previous run must not have left a crash report.

@@ -26,7 +26,9 @@ data class UserSettings(
     /** Use the Material You colours of the wallpaper instead of the brand teal and mint. Off by default. */
     val useSystemColors: Boolean = false,
     /** Keep the screens in portrait instead of following the device rotation. Off by default. */
-    val lockPortrait: Boolean = false
+    val lockPortrait: Boolean = false,
+    /** Answer or decline a call by dragging a slider; off, with two buttons. On by default. */
+    val slideToAnswer: Boolean = true
 )
 
 interface SettingsRepository {
@@ -43,6 +45,8 @@ interface SettingsRepository {
     suspend fun setUseSystemColors(enabled: Boolean)
 
     suspend fun setLockPortrait(enabled: Boolean)
+
+    suspend fun setSlideToAnswer(enabled: Boolean)
 }
 
 private val Context.settingsStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
@@ -57,7 +61,8 @@ class DataStoreSettingsRepository(context: Context, scope: CoroutineScope) : Set
             simByNumber = SimMemoryCodec.decode(prefs[SIM_BY_NUMBER].orEmpty()),
             regionOverride = prefs[REGION],
             useSystemColors = prefs[SYSTEM_COLORS] ?: false,
-            lockPortrait = prefs[LOCK_PORTRAIT] ?: false
+            lockPortrait = prefs[LOCK_PORTRAIT] ?: false,
+            slideToAnswer = prefs[SLIDE_TO_ANSWER] ?: true
         )
     }.stateIn(scope, SharingStarted.Eagerly, UserSettings())
 
@@ -88,6 +93,10 @@ class DataStoreSettingsRepository(context: Context, scope: CoroutineScope) : Set
         store.edit { it[LOCK_PORTRAIT] = enabled }
     }
 
+    override suspend fun setSlideToAnswer(enabled: Boolean) {
+        store.edit { it[SLIDE_TO_ANSWER] = enabled }
+    }
+
     private companion object {
         val THEME = stringPreferencesKey("theme_mode")
         val DEFAULT_SIM = stringPreferencesKey("default_sim")
@@ -95,5 +104,6 @@ class DataStoreSettingsRepository(context: Context, scope: CoroutineScope) : Set
         val REGION = stringPreferencesKey("region_override")
         val SYSTEM_COLORS = booleanPreferencesKey("use_system_colors")
         val LOCK_PORTRAIT = booleanPreferencesKey("lock_portrait")
+        val SLIDE_TO_ANSWER = booleanPreferencesKey("slide_to_answer")
     }
 }

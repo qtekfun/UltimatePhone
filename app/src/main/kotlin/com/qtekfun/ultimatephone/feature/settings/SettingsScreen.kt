@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.ScreenRotation
 import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.Swipe
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -201,6 +202,13 @@ private fun AppearanceGroup(state: SettingsUiState, viewModel: SettingsViewModel
             icon = Icons.Filled.ScreenRotation,
             checked = state.settings.lockPortrait,
             onCheckedChange = viewModel::setLockPortrait
+        )
+        SwitchRow(
+            title = stringResource(R.string.settings_slide_to_answer_title),
+            summary = stringResource(R.string.settings_slide_to_answer_summary),
+            icon = Icons.Filled.Swipe,
+            checked = state.settings.slideToAnswer,
+            onCheckedChange = viewModel::setSlideToAnswer
         )
         SwitchRow(
             title = stringResource(R.string.settings_contacts_icon_title),

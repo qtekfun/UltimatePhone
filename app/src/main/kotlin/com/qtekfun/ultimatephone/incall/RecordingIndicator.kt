@@ -16,8 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.FiberManualRecord
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -35,11 +33,9 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.qtekfun.ultimatephone.R
 import com.qtekfun.ultimatephone.core.designsystem.BannerKind
-import com.qtekfun.ultimatephone.core.designsystem.CallActionButton
 import com.qtekfun.ultimatephone.core.designsystem.InfoBanner
 import com.qtekfun.ultimatephone.core.designsystem.LocalReduceMotion
 import com.qtekfun.ultimatephone.core.designsystem.Spacing
@@ -133,21 +129,4 @@ private fun RecordingBar(startedAtMillis: Long, onStop: () -> Unit) {
             }
         }
     }
-}
-
-/** The Record / Stop button of the action grid. */
-@Composable
-internal fun RecordAction(ui: RecordingUi, onClick: () -> Unit, size: Dp, modifier: Modifier) {
-    val recording = ui.isRecording
-    CallActionButton(
-        icon = Icons.Filled.FiberManualRecord,
-        label = stringResource(if (recording) R.string.recording_stop_description else R.string.recording_record),
-        onClick = onClick,
-        // The label already says what the button does (Record / Stop recording); it is not an on/off switch for TalkBack, but
-        // it looks "on" while recording.
-        active = recording,
-        enabled = recording || !ui.isBusy,
-        size = size,
-        modifier = modifier
-    )
 }

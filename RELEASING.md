@@ -8,7 +8,7 @@ Releases are tagged by hand; there is no release automation beyond the tag workf
    The version code is `(MAJOR*10000 + MINOR*100 + PATCH) * 100 + 99` (or `+ N` for `-rcN`).
 3. Commit, push to `master`, wait for CI to be green.
 4. `git tag vX.Y.Z && git push origin vX.Y.Z`. The *Release* workflow builds the APK and
-   creates the GitHub pre-release with it attached.
+   creates the GitHub release with it attached: a pre-release for `-rcN` versions, the latest release for the rest.
 
 ## Signing
 

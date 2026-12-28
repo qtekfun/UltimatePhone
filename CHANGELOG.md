@@ -3,6 +3,10 @@
 All notable changes to UltimatePhone. Versions follow [SemVer](https://semver.org/); the
 same text is kept under `fastlane/metadata/android/*/changelogs` for F-Droid.
 
+## [0.5.2]
+
+- Fix: the call screen turned with the phone even with "Lock portrait orientation" on in Settings.
+
 ## [0.5.1]
 
 - Fix: testing the Nextcloud connection could close the app when the server took a while to answer.

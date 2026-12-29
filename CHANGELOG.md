@@ -3,6 +3,10 @@
 All notable changes to UltimatePhone. Versions follow [SemVer](https://semver.org/); the
 same text is kept under `fastlane/metadata/android/*/changelogs` for F-Droid.
 
+## [0.6.1]
+
+- New package name: `com.alforjadigital.ultimatephone`. Android sees a new app: it installs next to the old one and does not take its data.
+
 ## [0.6.0]
 
 - New call screen: drag right to answer or left to decline. Let go halfway and nothing happens.

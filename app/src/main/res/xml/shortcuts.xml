@@ -9,7 +9,7 @@
         <intent
             android:action="android.intent.action.INSERT"
             android:mimeType="vnd.android.cursor.dir/contact"
-            android:targetClass="com.qtekfun.ultimatephone.contacts.ContactRequestActivity"
+            android:targetClass="com.alforjadigital.ultimatephone.contacts.ContactRequestActivity"
             android:targetPackage="@string/application_id" />
     </shortcut>
 </shortcuts>

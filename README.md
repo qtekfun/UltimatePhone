@@ -27,7 +27,7 @@ Requirements: JDK 21 and the Android SDK (platform 37, build-tools 36). Gradle i
 scripts/check-no-google.sh        # fails on any Google dependency (also runs in CI)
 ```
 
-The debug APK is `app/build/outputs/apk/debug/app-debug.apk` (package `com.qtekfun.ultimatephone.debug`).
+The debug APK is `app/build/outputs/apk/debug/app-debug.apk` (package `com.alforjadigital.ultimatephone.debug`).
 
 ## Reproduce the development environment
 

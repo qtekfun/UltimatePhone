@@ -170,9 +170,9 @@ slower CPU. 50 ms on the phone is **not proven** by these tests.
 
 All with a **release-like** build (`assembleRelease`; the debug build is much slower and has StrictMode logging).
 
-* **Cold start time:** `adb shell am force-stop com.qtekfun.ultimatephone && adb shell am start -W -n com.qtekfun.ultimatephone/.MainActivity`.
+* **Cold start time:** `adb shell am force-stop com.alforjadigital.ultimatephone && adb shell am start -W -n com.alforjadigital.ultimatephone/.MainActivity`.
   `TotalTime` is the number to compare against the 1 s target; `WaitTime` includes the system. Repeat 10 times and take the median,
-  after a reboot for a truly cold run. `adb shell dumpsys gfxinfo com.qtekfun.ultimatephone framestats` shows the first frames.
+  after a reboot for a truly cold run. `adb shell dumpsys gfxinfo com.alforjadigital.ultimatephone framestats` shows the first frames.
 * **Perfetto:** record `sched`, `freq`, `am`, `wm`, `view` and `binder_driver` (`adb shell perfetto -o /data/misc/perfetto-traces/trace
   -t 20s sched freq am wm view binder_driver`), start the app, open the trace in ui.perfetto.dev and look at the main thread of the
   app process between `bindApplication` and the first `Choreographer#doFrame`. Anything long there (disk, binder, class loading) is

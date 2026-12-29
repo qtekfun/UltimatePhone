@@ -3,7 +3,7 @@ plugins {
 }
 
 android {
-    namespace = "com.qtekfun.ultimatephone.core.phonenumber"
+    namespace = "com.alforjadigital.ultimatephone.core.phonenumber"
 }
 
 dependencies {

@@ -24,8 +24,9 @@ concurrency:
 
 jobs:
   smoke:
+    if: ${{ vars.EMULATOR_TESTS == 'true' }} # the own runner has no room for an emulator
     name: emulator (${{ matrix.target }}, API ${{ matrix.api }})
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, alforja]
     timeout-minutes: 50
     strategy:
       fail-fast: false

@@ -201,7 +201,7 @@
             android:excludeFromRecents="true"
             android:taskAffinity="">
             <intent-filter>
-                <action android:name="com.qtekfun.ultimatephone.action.IN_CALL" />
+                <action android:name="com.alforjadigital.ultimatephone.action.IN_CALL" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>

@@ -3,7 +3,7 @@ plugins {
 }
 
 android {
-    namespace = "com.qtekfun.ultimatephone.core.recording"
+    namespace = "com.alforjadigital.ultimatephone.core.recording"
 }
 
 dependencies {

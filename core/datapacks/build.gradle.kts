@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "com.qtekfun.ultimatephone.core.datapacks"
+    namespace = "com.alforjadigital.ultimatephone.core.datapacks"
 }
 
 dependencies {

@@ -128,7 +128,16 @@ class Device(val name: String, server: WebDav, var now: Long = 1_000_000L, attem
     fun add(list: ListType, value: String, label: String? = null): ListEntry {
         val existing = local.rows[list]?.values?.firstOrNull { it.value == value }
         val e =
-            ListEntry(existing?.id ?: "$name-${counter++}", com.alforjadigital.ultimatephone.core.spam.lists.EntryKind.NUMBER, value, label, null, ++now, name, false)
+            ListEntry(
+                existing?.id ?: "$name-${counter++}",
+                com.alforjadigital.ultimatephone.core.spam.lists.EntryKind.NUMBER,
+                value,
+                label,
+                null,
+                ++now,
+                name,
+                false
+            )
         local.put(list, e)
         return e
     }

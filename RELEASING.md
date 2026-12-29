@@ -30,7 +30,7 @@ It lives outside the repository (the owner keeps it and its passwords backed up)
 secrets. Never commit a keystore. Certificate SHA-256 of the release key (give it to F-Droid as `AllowedAPKSigningKeys`):
 
 ```
-5A:EC:73:7A:12:79:44:F9:6E:5B:DE:92:0B:83:D3:92:C0:27:65:DF:82:3E:82:7C:D3:EB:0D:E5:A3:22:68:EF
+AF:3A:47:C1:94:6E:E6:62:6B:79:13:B3:B1:46:31:30:1B:65:FB:40:52:3A:7C:CD:72:9D:26:60:94:B9:5B:05
 ```
 
 F-Droid builds the same source, compares its APK with the one published on GitHub (the build is reproducible) and ships

@@ -15,7 +15,7 @@ yet tested on a wide range of devices: see [`docs/spec/compat-matrix.md`](docs/s
 lives in [`docs/spec/`](docs/spec/README.md) (written in Spanish), deviations from it in
 [`docs/spec/DEVIATIONS.md`](docs/spec/DEVIATIONS.md).
 
-Download: [releases](https://github.com/qtekfun/UltimatePhone/releases). Data packs come from
+Download: [alforjadigital.com](https://alforjadigital.com). Data packs come from
 [UltimatePhone-data](https://github.com/qtekfun/UltimatePhone-data) and are signed; the app verifies them before use.
 
 ## Build
@@ -57,7 +57,7 @@ compatibility matrix. The emulator needs about 2 GB of free RAM on top of Gradle
 
 ## Releases and signing
 
-Releases follow UltimateGallery: see [`RELEASING.md`](RELEASING.md). Tags `vX.Y.Z` build a signed APK in CI.
+See [`RELEASING.md`](RELEASING.md). Tags `vX.Y.Z` build a signed APK in the CI.
 
 To verify an APK you downloaded, compare its signing certificate with the published fingerprint:
 

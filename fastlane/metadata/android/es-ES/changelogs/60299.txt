@@ -1,0 +1,1 @@
+Compilada y publicada desde el servidor propio del proyecto. La app no cambia.

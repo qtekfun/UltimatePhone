@@ -119,8 +119,8 @@ private fun SelectionTotal(state: OnboardingUiState) {
 internal fun NextcloudStep(formOpen: Boolean, onOpenForm: () -> Unit, onCloseForm: () -> Unit, onConnected: () -> Unit, onLater: () -> Unit) {
     StepTitle(R.string.onboarding_nextcloud_title, R.string.onboarding_nextcloud_body)
     if (formOpen) {
-        // The form tests the connection, saves the account and turns sync on. Its "Not now" only folds it away, so the step
-        // still offers "Set up later" and the usual skip.
+        // The user logs in with the browser, which saves the account and turns sync on. Its "Not now" only folds
+        // it away, so the step still offers "Set up later" and the usual skip.
         SettingsGroup { NextcloudSetupContent(onDone = onConnected, onSkip = onCloseForm, scrollable = false, modifier = CardContentPadding) }
     } else {
         Button(onClick = onOpenForm, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.onboarding_nextcloud_now)) }

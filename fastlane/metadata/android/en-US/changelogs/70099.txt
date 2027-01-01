@@ -1,0 +1,2 @@
+- Nextcloud: log in with the browser, with your usual user. No more app passwords to create or copy.
+- Logging out also closes the session of this phone in Nextcloud.

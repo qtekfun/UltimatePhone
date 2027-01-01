@@ -51,7 +51,7 @@ Ver el orden de decisión en `02`.
 - AC: con el paquete de una región instalado, un número presente en él muestra el nombre del comercio al sonar y en el historial; sin paquete no se muestra nada ni se hace ninguna petición.
 
 ## F7 · Sincronización con Nextcloud (lista de spam y lista blanca)
-- Alta con URL del servidor, usuario y **contraseña de aplicación**; prueba de conexión.
+- Alta con la dirección del servidor: se inicia sesión en el navegador (Login Flow v2 de Nextcloud) y la app recibe su propia clave, que el usuario no ve. Cerrar sesión la anula en el servidor.
 - Ficheros en `UltimatePhone/`: `spam-list.jsonl`, `whitelist.jsonl`.
 - Entrada: `{id, kind: number|prefix, value, label, note, updatedAt, deviceId, deleted}`.
 - Fusión: por `id`, gana `updatedAt` más reciente; empates resueltos por `deviceId`; lápidas con caducidad larga configurable.

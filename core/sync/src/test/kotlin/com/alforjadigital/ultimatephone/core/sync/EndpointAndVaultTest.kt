@@ -23,6 +23,7 @@ class NextcloudEndpointTest {
             "https://cloud.example.com/remote.php/dav/files/alice",
             root("https://cloud.example.com/remote.php/dav/files/alice/Documents")
         )
+        assertEquals("https://c.example/cloud/", NextcloudEndpoint.serverRoot("https://c.example/cloud/index.php/apps/files?dir=/").toString() + "/")
     }
 
     @Test

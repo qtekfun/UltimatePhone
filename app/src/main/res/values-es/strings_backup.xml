@@ -6,7 +6,7 @@
     <string name="backup_title">Copia de seguridad</string>
     <string name="backup_back">Atrás</string>
     <string name="backup_warning_title">Guarda bien este archivo</string>
-    <string name="backup_warning">La copia contiene tus ajustes, tus listas de spam y los datos de tu cuenta de Nextcloud, incluida la contraseña de aplicación. Solo está protegida por la contraseña que elijas. Quien tenga el archivo y la contraseña puede leerla, y una contraseña perdida no se puede recuperar.</string>
+    <string name="backup_warning">La copia contiene tus ajustes, tus listas de spam y tu cuenta de Nextcloud, con el acceso a ella. Solo está protegida por la contraseña que elijas. Quien tenga el archivo y la contraseña puede leerla, y una contraseña perdida no se puede recuperar.</string>
     <string name="backup_export_title">Exportar</string>
     <string name="backup_export_summary">Guarda todo en un archivo que elijas, por ejemplo para pasarlo a un móvil nuevo.</string>
     <string name="backup_export_action">Exportar a un archivo</string>
@@ -42,6 +42,6 @@
     <string name="backup_section_spam_settings">Ajustes del filtro de spam</string>
     <string name="backup_section_spam_list">Tu lista de spam</string>
     <string name="backup_section_whitelist">Números permitidos</string>
-    <string name="backup_section_nextcloud">Cuenta de Nextcloud, incluida la contraseña de aplicación</string>
+    <string name="backup_section_nextcloud">Cuenta de Nextcloud, con el acceso a ella</string>
     <string name="backup_section_data_settings">Ajustes de datos: regiones, opciones de actualización y fuentes propias</string>
 </resources>

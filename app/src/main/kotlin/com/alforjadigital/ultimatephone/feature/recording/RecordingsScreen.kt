@@ -28,7 +28,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -52,6 +51,7 @@ import com.alforjadigital.ultimatephone.core.designsystem.EmptyState
 import com.alforjadigital.ultimatephone.core.designsystem.GroupedItem
 import com.alforjadigital.ultimatephone.core.designsystem.ScreenScaffold
 import com.alforjadigital.ultimatephone.core.designsystem.Spacing
+import com.alforjadigital.ultimatephone.core.designsystem.ValueSlider
 import com.alforjadigital.ultimatephone.core.recording.RecordingFormatters
 import com.alforjadigital.ultimatephone.core.recording.RecordingNames
 import com.alforjadigital.ultimatephone.core.recording.RecordingStorage
@@ -184,7 +184,7 @@ private fun RecordingCard(
                     RecordingFormatters.duration(player.durationMs.toLong())
                 )
             val positionLabel = stringResource(R.string.recording_position)
-            Slider(
+            ValueSlider(
                 value = player.positionMs.toFloat(),
                 onValueChange = { onSeek(it.toInt()) },
                 valueRange = 0f..player.durationMs.coerceAtLeast(1).toFloat(),

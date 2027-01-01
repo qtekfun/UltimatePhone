@@ -141,7 +141,7 @@ class OkHttpWebDav(
         }
 
     private fun readText(response: Response): String {
-        val body = response.body ?: return ""
+        val body = response.body
         val source = body.source()
         val buffer = okio.Buffer()
         var total = 0L

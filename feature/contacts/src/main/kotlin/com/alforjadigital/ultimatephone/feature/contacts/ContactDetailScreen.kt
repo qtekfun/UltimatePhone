@@ -16,6 +16,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Message
+import androidx.compose.material.icons.automirrored.filled.Notes
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Cake
 import androidx.compose.material.icons.filled.Call
@@ -26,7 +27,6 @@ import androidx.compose.material.icons.filled.Face
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Notes
 import androidx.compose.material.icons.filled.PersonOff
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Star
@@ -304,7 +304,7 @@ private fun MoreRows(contact: ContactDetail, groups: List<ContactGroupState>, on
         SettingsRow(title = contact.nickname, summary = stringResource(R.string.edit_nickname), icon = Icons.Filled.Face)
     }
     if (contact.notes.isNotBlank()) {
-        SettingsRow(title = contact.notes, summary = stringResource(R.string.contact_section_notes), icon = Icons.Filled.Notes)
+        SettingsRow(title = contact.notes, summary = stringResource(R.string.contact_section_notes), icon = Icons.AutoMirrored.Filled.Notes)
     }
     if (groups.isNotEmpty()) {
         val joined = groups.filter { it.member }.joinToString(", ") { it.group.title }

@@ -58,7 +58,7 @@ class WebDavTest {
         val readers = mutableSetOf<Thread>()
         val client = OkHttpWebDav.defaultClient().newBuilder().addInterceptor { chain ->
             val answer = chain.proceed(chain.request())
-            val watched = object : okio.ForwardingSource(answer.body!!.source()) {
+            val watched = object : okio.ForwardingSource(answer.body.source()) {
                 override fun read(sink: okio.Buffer, byteCount: Long): Long {
                     readers += Thread.currentThread()
                     return super.read(sink, byteCount)

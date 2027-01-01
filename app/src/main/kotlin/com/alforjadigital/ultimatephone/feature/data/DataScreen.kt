@@ -12,10 +12,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Autorenew
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DeleteForever
-import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Update
 import androidx.compose.material.icons.filled.Wifi
@@ -329,13 +329,13 @@ private fun AttributionSection() {
         }
         SettingsRow(
             title = stringResource(R.string.data_attribution_osm_link),
-            icon = Icons.Filled.OpenInNew,
+            icon = Icons.AutoMirrored.Filled.OpenInNew,
             onClick = { runCatching { uriHandler.openUri(OSM_COPYRIGHT_URL) } },
             trailing = {}
         )
         SettingsRow(
             title = stringResource(R.string.data_attribution_licence_link),
-            icon = Icons.Filled.OpenInNew,
+            icon = Icons.AutoMirrored.Filled.OpenInNew,
             onClick = { runCatching { uriHandler.openUri(ODBL_URL) } },
             trailing = {}
         )

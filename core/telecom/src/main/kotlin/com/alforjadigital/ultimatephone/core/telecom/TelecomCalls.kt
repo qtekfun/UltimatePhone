@@ -151,6 +151,7 @@ object TelecomCalls : CallController {
      * The accounts Telecom offers for a call waiting for a SIM. Telecom lists them in the call's extras; when a build leaves
      * them out, every call-capable account is offered instead.
      */
+    @Suppress("DEPRECATION") // Android still fills in this extra, and its successor is not in every version the app supports.
     private fun simChoices(details: Call.Details): List<SimAccount> {
         val repository = sims ?: return emptyList()
         val offered = listOfNotNull(details.intentExtras, details.extras)

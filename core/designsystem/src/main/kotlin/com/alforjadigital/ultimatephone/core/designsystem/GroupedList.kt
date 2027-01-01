@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -22,7 +21,7 @@ private val InnerCorner = CornerSize(4.dp)
  */
 @Composable
 fun groupedItemShape(index: Int, count: Int): Shape {
-    val large = MaterialTheme.shapes.large as CornerBasedShape
+    val large = MaterialTheme.shapes.large
     val first = index == 0
     val last = index == count - 1
     return large.copy(

@@ -1,7 +1,6 @@
 package com.alforjadigital.ultimatephone
 
 import kotlin.coroutines.CoroutineContext
-import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.InternalCoroutinesApi
@@ -28,7 +27,7 @@ class SafeMainDispatcherFactory : MainDispatcherFactory {
         override fun isDispatchNeeded(context: CoroutineContext): Boolean = false
 
         override fun dispatch(context: CoroutineContext, block: Runnable) {
-            (Dispatchers.Unconfined as CoroutineDispatcher).dispatch(context, block)
+            Dispatchers.Unconfined.dispatch(context, block)
         }
     }
 }

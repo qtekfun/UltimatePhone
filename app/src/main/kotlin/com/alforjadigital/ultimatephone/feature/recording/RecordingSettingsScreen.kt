@@ -13,16 +13,16 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.PlaylistPlay
 import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material.icons.filled.Subtitles
 import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -151,7 +151,7 @@ fun RecordingSettingsRoute(onBack: () -> Unit, onOpenRecordings: () -> Unit, vie
                 SwitchRow(
                     title = stringResource(R.string.recording_auto_speaker),
                     summary = stringResource(R.string.recording_auto_speaker_summary),
-                    icon = Icons.Filled.VolumeUp,
+                    icon = Icons.AutoMirrored.Filled.VolumeUp,
                     checked = state.config.autoSpeaker,
                     onCheckedChange = viewModel::setAutoSpeaker
                 )
@@ -179,7 +179,7 @@ fun RecordingSettingsRoute(onBack: () -> Unit, onOpenRecordings: () -> Unit, vie
                 SettingsRow(
                     title = stringResource(R.string.recording_list_row),
                     summary = stringResource(R.string.recording_list_row_summary),
-                    icon = Icons.Filled.PlaylistPlay,
+                    icon = Icons.AutoMirrored.Filled.PlaylistPlay,
                     onClick = onOpenRecordings
                 )
             }

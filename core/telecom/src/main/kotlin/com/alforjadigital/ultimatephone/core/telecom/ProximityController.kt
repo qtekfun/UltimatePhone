@@ -19,7 +19,7 @@ internal class ProximityController(context: Context) {
         if (wanted && !held) {
             lock?.acquire()
         } else if (!wanted && held) {
-            lock?.release()
+            lock.release()
         }
     }
 

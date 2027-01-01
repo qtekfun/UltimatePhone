@@ -14,3 +14,6 @@ core.[0-9]*
 .cxx/
 .work/
 .tmp/
+
+# Python
+__pycache__/

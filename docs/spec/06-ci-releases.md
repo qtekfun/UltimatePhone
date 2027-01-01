@@ -1,5 +1,7 @@
 # 06 · CI y releases
 
+> Sustituido el 2026-12-30: la CI, la firma y las versiones están en el servidor del proyecto (`RELEASING.md` y `.forgejo/workflows/`). Lo que sigue es el plan de entonces.
+
 **Regla principal**: replicar el modelo de `qtekfun/UltimateGallery`. Hay que leer sus workflows, su gestión de firma y su metadata de F-Droid y copiarlos, cambiando solo nombres e identificadores. Si algo de abajo discrepa de UltimateGallery, **gana UltimateGallery**.
 
 ## Resumen del modelo esperado

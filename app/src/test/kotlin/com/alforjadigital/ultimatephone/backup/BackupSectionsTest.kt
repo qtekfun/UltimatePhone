@@ -13,12 +13,14 @@ import com.alforjadigital.ultimatephone.core.spam.lists.ImportResult
 import com.alforjadigital.ultimatephone.core.spam.lists.ListEntry
 import com.alforjadigital.ultimatephone.core.spam.lists.ListType
 import com.alforjadigital.ultimatephone.core.spam.lists.SpamListsRepository
+import com.alforjadigital.ultimatephone.core.sync.Credentials
 import com.alforjadigital.ultimatephone.core.sync.SecretVault
 import com.alforjadigital.ultimatephone.screening.SpamPrefs
 import com.alforjadigital.ultimatephone.screening.SpamSettingsRepository
 import com.alforjadigital.ultimatephone.settings.SettingsRepository
 import com.alforjadigital.ultimatephone.settings.UserSettings
 import com.alforjadigital.ultimatephone.sync.DefaultSyncRepository
+import com.alforjadigital.ultimatephone.sync.FakeLogin
 import com.alforjadigital.ultimatephone.sync.MemoryLists
 import com.alforjadigital.ultimatephone.sync.MemorySyncSettings
 import com.alforjadigital.ultimatephone.sync.OneFileDav
@@ -121,7 +123,7 @@ private class Phone {
     val spamSettings = FakeSpamSettings()
     val lists = FakeLists()
     val syncSettings = MemorySyncSettings()
-    val sync = DefaultSyncRepository(syncSettings, SecretVault(XorCipher()), MemoryLists(), WebDavFactory { _, _ -> OneFileDav() })
+    val sync = DefaultSyncRepository(syncSettings, SecretVault(XorCipher()), MemoryLists(), WebDavFactory { _, _ -> OneFileDav() }, FakeLogin())
     val service = BackupService(
         listOf(
             AppSettingsSection(appSettings),
@@ -147,7 +149,7 @@ class BackupSectionsTest {
         p.spamSettings.setIdentifiedBusinessIsNotSpam(false)
         p.lists.add(ListType.OWN, EntryKind.NUMBER, "+34600000001", "robocall", null)
         p.lists.add(ListType.WHITELIST, EntryKind.PREFIX, "+34911", "bank", null)
-        p.sync.saveAccount("https://cloud.example.com", "alice", secret)
+        p.sync.saveAccount(Credentials("https://cloud.example.com", "alice@example.com", secret, "alice"))
         p.sync.setEnabled(true)
     }
 
@@ -170,7 +172,8 @@ class BackupSectionsTest {
         // The new phone is ready to sync with the same account.
         val credentials = new.sync.credentials()
         assertEquals(secret, credentials?.password)
-        assertEquals("alice", credentials?.username)
+        assertEquals("alice@example.com", credentials?.username)
+        assertEquals("alice", credentials?.userId)
         assertTrue(new.syncSettings.data.value.enabled)
         // The device id is per phone and never travels.
         assertEquals("this-phone", new.spamSettings.deviceId())

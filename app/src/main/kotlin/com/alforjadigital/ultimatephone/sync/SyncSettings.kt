@@ -16,14 +16,18 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 /**
- * What is stored for the Nextcloud account. [sealedPassword] is the app password encrypted with the Android Keystore
- * (see `SecretVault`); the plain password is never kept here.
+ * What is stored for the Nextcloud account. [sealedPassword] is the password the server made for this
+ * app, encrypted with the Android Keystore (see `SecretVault`); the plain password is never kept here.
  */
 data class StoredSync(
     val enabled: Boolean = false,
     val serverUrl: String = "",
     val username: String = "",
     val sealedPassword: String? = null,
+    /** Who the files belong to; null in accounts saved before the login in the browser, where it is [username]. */
+    val userId: String? = null,
+    /** The password was made for this phone by a login in the browser, so logging out also closes that session. */
+    val ownSession: Boolean = false,
     val lastSyncAt: Long? = null,
     val lastError: SyncError? = null,
     val lastDetail: String? = null
@@ -36,10 +40,9 @@ interface SyncSettings : SyncStateStore {
     val stored: Flow<StoredSync>
 
     /**
-     * Saves the account. A null [sealedPassword] keeps the one already saved. Changing server or user forgets the
-     * ETags and fingerprints of the previous account.
+     * Saves the account. Changing server or user forgets the ETags and fingerprints of the previous account.
      */
-    suspend fun saveAccount(serverUrl: String, username: String, sealedPassword: String?)
+    suspend fun saveAccount(serverUrl: String, username: String, userId: String, sealedPassword: String, ownSession: Boolean)
 
     suspend fun setEnabled(enabled: Boolean)
 
@@ -61,6 +64,8 @@ class DataStoreSyncSettings(context: Context) : SyncSettings {
             enabled = p[ENABLED] ?: false,
             serverUrl = p[SERVER].orEmpty(),
             username = p[USER].orEmpty(),
+            userId = p[USER_ID],
+            ownSession = p[OWN_SESSION] ?: false,
             sealedPassword = p[SEALED],
             lastSyncAt = p[LAST_SYNC],
             lastError = p[LAST_ERROR]?.let { name -> SyncError.entries.firstOrNull { it.name == name } },
@@ -68,12 +73,14 @@ class DataStoreSyncSettings(context: Context) : SyncSettings {
         )
     }
 
-    override suspend fun saveAccount(serverUrl: String, username: String, sealedPassword: String?) {
+    override suspend fun saveAccount(serverUrl: String, username: String, userId: String, sealedPassword: String, ownSession: Boolean) {
         store.edit { p ->
             if (p[SERVER] != serverUrl || p[USER] != username) clearBookkeeping(p)
             p[SERVER] = serverUrl
             p[USER] = username
-            if (sealedPassword != null) p[SEALED] = sealedPassword
+            p[SEALED] = sealedPassword
+            p[USER_ID] = userId
+            p[OWN_SESSION] = ownSession
         }
     }
 
@@ -124,6 +131,8 @@ class DataStoreSyncSettings(context: Context) : SyncSettings {
         val SERVER = stringPreferencesKey("server_url")
         val USER = stringPreferencesKey("username")
         val SEALED = stringPreferencesKey("sealed_password")
+        val USER_ID = stringPreferencesKey("user_id")
+        val OWN_SESSION = booleanPreferencesKey("own_session")
         val LAST_SYNC = longPreferencesKey("last_sync_at")
         val LAST_ERROR = stringPreferencesKey("last_error")
         val LAST_DETAIL = stringPreferencesKey("last_detail")

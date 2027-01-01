@@ -35,7 +35,7 @@ core/phonenumber/    Normalización E.164 con libphonenumber
 - **Room (`app.db`)**: lista de spam propia, lista blanca, SIM por contacto, fuentes configuradas, estado de sync, cola de cambios, metadatos de paquetes.
 - **SQLite de solo lectura por paquete** (`packs/<id>.db`): una base por región de comercios y por fuente de spam. Tabla `numbers(e164 PRIMARY KEY, ...)` para consulta exacta, tabla `prefix_rules` para reglas, y FTS5 de nombres en comercios. Se adjuntan o consultan por separado; instalar/actualizar un paquete es sustituir el fichero.
 - **DataStore**: ajustes simples.
-- **Credenciales**: contraseña de aplicación de Nextcloud guardada cifrada con Android Keystore. Nunca en claro en Room ni en DataStore.
+- **Credenciales**: clave que Nextcloud crea para la app al iniciar sesión en el navegador, guardada cifrada con Android Keystore. Nunca en claro en Room ni en DataStore.
 - **Normalización**: todos los números se almacenan y comparan en E.164. Los números sin prefijo se interpretan con la región de la SIM o el país elegido en ajustes. Números no válidos o con identificador oculto se tratan como «desconocido», nunca como spam.
 
 ## Motor de decisión de llamada entrante

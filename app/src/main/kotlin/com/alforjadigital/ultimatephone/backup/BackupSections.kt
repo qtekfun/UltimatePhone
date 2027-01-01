@@ -10,6 +10,7 @@ import com.alforjadigital.ultimatephone.core.spam.lists.EntryJsonl
 import com.alforjadigital.ultimatephone.core.spam.lists.ListType
 import com.alforjadigital.ultimatephone.core.spam.lists.SpamListsRepository
 import com.alforjadigital.ultimatephone.core.spam.sources.SourceFormat
+import com.alforjadigital.ultimatephone.core.sync.Credentials
 import com.alforjadigital.ultimatephone.core.sync.NextcloudEndpoint
 import com.alforjadigital.ultimatephone.data.CustomSource
 import com.alforjadigital.ultimatephone.data.DataSettingsRepository
@@ -145,7 +146,7 @@ class ListSection(private val type: ListType, private val lists: SpamListsReposi
 }
 
 /**
- * The Nextcloud account, with the app password in clear text INSIDE the encrypted backup (it is what lets a new phone
+ * The Nextcloud account, with its password in clear text INSIDE the encrypted backup (it is what lets a new phone
  * start syncing). The data only ever exists in memory and inside the encrypted file.
  */
 class NextcloudSection(private val sync: SyncRepository) : BackupSection {
@@ -160,13 +161,14 @@ class NextcloudSection(private val sync: SyncRepository) : BackupSection {
             if (credentials != null) {
                 put("serverUrl", credentials.serverUrl)
                 put("username", credentials.username)
+                put("userId", credentials.userId)
                 put("password", credentials.password)
                 put("enabled", enabled)
             }
         }.toString()
     }
 
-    private class Parsed(val server: String, val user: String, val password: String, val enabled: Boolean)
+    private class Parsed(val account: Credentials, val enabled: Boolean)
 
     private fun parse(data: String): Parsed? {
         val obj = parseObject(data)
@@ -174,8 +176,10 @@ class NextcloudSection(private val sync: SyncRepository) : BackupSection {
         val server = obj.text("serverUrl") ?: error("Missing server")
         val user = obj.text("username") ?: error("Missing user")
         val password = obj.text("password")?.takeIf { it.isNotEmpty() } ?: error("Missing password")
-        NextcloudEndpoint.davRoot(server, user) // https only, usable address.
-        return Parsed(server, user, password, obj.flag("enabled") ?: false)
+        // Backups made before the login in the browser have no user id: it was the user name.
+        val userId = obj.text("userId")?.takeIf { it.isNotBlank() } ?: user
+        NextcloudEndpoint.davRoot(server, userId) // https only, usable address.
+        return Parsed(Credentials(server, user, password, userId), obj.flag("enabled") ?: false)
     }
 
     override fun validate(data: String) {
@@ -184,7 +188,7 @@ class NextcloudSection(private val sync: SyncRepository) : BackupSection {
 
     override suspend fun restore(data: String) {
         val parsed = parse(data) ?: return
-        val saved = sync.saveAccount(parsed.server, parsed.user, parsed.password)
+        val saved = sync.saveAccount(parsed.account)
         check(saved.isSuccess) { "Account not saved" }
         sync.setEnabled(parsed.enabled)
     }

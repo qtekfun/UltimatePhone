@@ -6,7 +6,7 @@
     <string name="backup_title">Backup</string>
     <string name="backup_back">Back</string>
     <string name="backup_warning_title">Keep this file safe</string>
-    <string name="backup_warning">The backup contains your settings, your spam lists and your Nextcloud account details, including the app password. It is protected only by the password you choose. Anyone who has the file and the password can read it, and a lost password cannot be recovered.</string>
+    <string name="backup_warning">The backup contains your settings, your spam lists and your Nextcloud account details, including the access to it. It is protected only by the password you choose. Anyone who has the file and the password can read it, and a lost password cannot be recovered.</string>
     <string name="backup_export_title">Export</string>
     <string name="backup_export_summary">Save everything to a file you choose, for example to move to a new phone.</string>
     <string name="backup_export_action">Export to file</string>
@@ -42,6 +42,6 @@
     <string name="backup_section_spam_settings">Spam filter settings</string>
     <string name="backup_section_spam_list">Your spam list</string>
     <string name="backup_section_whitelist">Allowed numbers</string>
-    <string name="backup_section_nextcloud">Nextcloud account, including the app password</string>
+    <string name="backup_section_nextcloud">Nextcloud account, including the access to it</string>
     <string name="backup_section_data_settings">Data settings: regions, update options and custom sources</string>
 </resources>

@@ -72,7 +72,11 @@ android {
 
     testOptions {
         unitTests {
+            isIncludeAndroidResources = true
             all {
+                // Robolectric downloads Android by itself: from the same mirror as settings.gradle.kts.
+                it.systemProperty("robolectric.dependency.repo.id", "maven-central-mirror")
+                it.systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2")
                 // Use the standard service loader so the test-only main dispatcher in src/test/resources is found
                 // (see SafeMainDispatcherFactory); the fast loader only knows Android's own factory.
                 it.systemProperty("kotlinx.coroutines.fast.service.loader", "false")
@@ -153,4 +157,8 @@ dependencies {
     androidTestImplementation(libs.androidx.test.ext.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.turbine)
+    testImplementation(libs.robolectric)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 }

@@ -4,15 +4,15 @@ import android.text.format.DateUtils
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.LinkOff
 import androidx.compose.material.icons.filled.PendingActions
 import androidx.compose.material.icons.filled.Refresh
@@ -20,7 +20,6 @@ import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -29,14 +28,17 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.alforjadigital.ultimatephone.R
@@ -48,7 +50,9 @@ import com.alforjadigital.ultimatephone.core.designsystem.SettingsGroup
 import com.alforjadigital.ultimatephone.core.designsystem.SettingsRow
 import com.alforjadigital.ultimatephone.core.designsystem.Spacing
 import com.alforjadigital.ultimatephone.core.designsystem.SwitchRow
+import com.alforjadigital.ultimatephone.core.designsystem.UiAction
 import com.alforjadigital.ultimatephone.core.sync.SyncError
+import com.alforjadigital.ultimatephone.sync.SignInStep
 import com.alforjadigital.ultimatephone.sync.SyncPhase
 
 private val GroupModifier = Modifier.padding(horizontal = Spacing.Medium)
@@ -65,11 +69,12 @@ internal fun syncErrorText(error: SyncError): Int = when (error) {
     SyncError.SERVER_TOO_OLD -> R.string.sync_error_server_old
     SyncError.REMOTE_CORRUPT -> R.string.sync_error_remote_corrupt
     SyncError.CREDENTIALS_UNAVAILABLE -> R.string.sync_error_credentials
+    SyncError.NOT_NEXTCLOUD -> R.string.sync_error_not_nextcloud
+    SyncError.LOGIN_EXPIRED -> R.string.sync_error_login_expired
     SyncError.UNKNOWN -> R.string.sync_error_unknown
 }
 
 /** Settings > Nextcloud sync. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SyncRoute(onBack: () -> Unit, viewModel: SyncViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -82,24 +87,10 @@ fun SyncRoute(onBack: () -> Unit, viewModel: SyncViewModel = hiltViewModel()) {
             verticalArrangement = Arrangement.spacedBy(Spacing.Medium)
         ) {
             InfoBanner(kind = BannerKind.Info, title = stringResource(R.string.sync_intro), modifier = GroupModifier)
-            SettingsGroup(modifier = GroupModifier) {
-                Column(Modifier.padding(Spacing.Medium)) { AccountFields(state, viewModel) }
-            }
-            FlowRow(modifier = GroupModifier, horizontalArrangement = Arrangement.spacedBy(Spacing.Small)) {
-                OutlinedButton(
-                    onClick = viewModel::test,
-                    enabled = state.action != SyncAction.Testing,
-                    modifier = Modifier.heightIn(min = Spacing.MinTarget)
-                ) { Text(stringResource(R.string.sync_test)) }
-                Button(
-                    onClick = { viewModel.save() },
-                    enabled = state.form.serverUrl.isNotBlank() && state.form.username.isNotBlank(),
-                    modifier = Modifier.heightIn(min = Spacing.MinTarget)
-                ) { Text(stringResource(R.string.sync_save)) }
-            }
-            ActionMessage(state.action, GroupModifier)
-            StatusSection(state, viewModel)
-            if (state.sync.hasPassword || state.sync.serverUrl.isNotBlank()) {
+            if (state.sync.isConfigured) {
+                AccountSection(state, viewModel)
+                ActionMessage(state.action, GroupModifier)
+                StatusSection(state, viewModel)
                 SettingsGroup(modifier = GroupModifier) {
                     SettingsRow(
                         title = stringResource(R.string.sync_forget),
@@ -107,6 +98,10 @@ fun SyncRoute(onBack: () -> Unit, viewModel: SyncViewModel = hiltViewModel()) {
                         onClick = { confirmForget = true },
                         trailing = {}
                     )
+                }
+            } else {
+                SettingsGroup(modifier = GroupModifier) {
+                    Column(Modifier.padding(Spacing.Medium), verticalArrangement = Arrangement.spacedBy(Spacing.Small)) { SignIn(state, viewModel) }
                 }
             }
         }
@@ -126,11 +121,10 @@ fun SyncRoute(onBack: () -> Unit, viewModel: SyncViewModel = hiltViewModel()) {
 }
 
 /**
- * The Nextcloud account form with a Connect button, for the onboarding step. It tests the connection, saves the account,
- * turns sync on and calls [onDone]; "Not now" calls [onSkip] (by default [onDone]) without saving anything.
- * [scrollable] is false when a parent already scrolls (a nested scroll would crash on unbounded height).
+ * Connects a Nextcloud account in the first-run guide, and calls [onDone] once the user has logged in. "Not now" calls
+ * [onSkip] (by default [onDone]). [scrollable] is false when a parent already scrolls (a nested scroll would crash on
+ * unbounded height).
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun NextcloudSetupContent(
     onDone: () -> Unit,
@@ -140,57 +134,88 @@ fun NextcloudSetupContent(
     viewModel: SyncViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val done by rememberUpdatedState(onDone)
+    LaunchedEffect(state.login) {
+        if (state.login == SignInStep.SignedIn) {
+            viewModel.signInSeen() // Coming back to this step must not leave it again.
+            done()
+        }
+    }
     val scrollModifier = if (scrollable) Modifier.verticalScroll(rememberScrollState()) else Modifier
     Column(modifier = modifier.then(scrollModifier), verticalArrangement = Arrangement.spacedBy(Spacing.Medium)) {
         Text(stringResource(R.string.sync_setup_title), style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
         Text(stringResource(R.string.sync_setup_intro), style = MaterialTheme.typography.bodyMedium)
         Text(stringResource(R.string.sync_intro), style = MaterialTheme.typography.bodyMedium)
-        AccountFields(state, viewModel)
-        ActionMessage(state.action, Modifier)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.Small), verticalArrangement = Arrangement.Center) {
-            Button(
-                onClick = { viewModel.connect(onDone) },
-                enabled = state.action != SyncAction.Testing && state.form.serverUrl.isNotBlank() && state.form.username.isNotBlank()
-            ) { Text(stringResource(R.string.sync_connect)) }
-            TextButton(onClick = onSkip) { Text(stringResource(R.string.sync_skip)) }
+        SignIn(state, viewModel)
+        if (!state.loggingIn) TextButton(onClick = onSkip) { Text(stringResource(R.string.sync_skip)) }
+    }
+}
+
+/** The address of the server and the button that opens its login page. */
+@Composable
+private fun SignIn(state: SyncScreenState, viewModel: SyncViewModel) {
+    OutlinedTextField(
+        value = state.server,
+        onValueChange = viewModel::setServer,
+        label = { Text(stringResource(R.string.sync_server_label)) },
+        placeholder = { Text(stringResource(R.string.sync_server_placeholder)) },
+        supportingText = { Text(stringResource(R.string.sync_server_help)) },
+        singleLine = true,
+        enabled = !state.loggingIn,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
+        keyboardActions = KeyboardActions(onGo = { if (state.server.isNotBlank()) viewModel.signIn() }),
+        modifier = Modifier.fillMaxWidth()
+    )
+    LoginProgress(state.login, viewModel, Modifier)
+    if (!state.loggingIn) {
+        Button(onClick = { viewModel.signIn() }, enabled = state.server.isNotBlank(), modifier = Modifier.heightIn(min = Spacing.MinTarget)) {
+            Text(stringResource(R.string.sync_sign_in))
         }
     }
 }
 
+/** What the login is doing. It opens the page of the server once; the button opens it again. */
 @Composable
-private fun AccountFields(state: SyncScreenState, viewModel: SyncViewModel) {
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.Small)) {
-        OutlinedTextField(
-            value = state.form.serverUrl,
-            onValueChange = viewModel::setServer,
-            label = { Text(stringResource(R.string.sync_server_label)) },
-            placeholder = { Text(stringResource(R.string.sync_server_placeholder)) },
-            supportingText = { Text(stringResource(R.string.sync_server_help)) },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-            modifier = Modifier.fillMaxWidth()
+private fun LoginProgress(step: SignInStep?, viewModel: SyncViewModel, modifier: Modifier) {
+    val browser = LocalUriHandler.current
+    var opened by rememberSaveable { mutableStateOf<String?>(null) }
+    val page = (step as? SignInStep.WaitingForBrowser)?.page
+    LaunchedEffect(page) {
+        if (page != null && page != opened) {
+            opened = page
+            runCatching { browser.openUri(page) }
+        }
+    }
+    val cancel = UiAction(stringResource(R.string.sync_cancel), viewModel::cancelSignIn)
+    when (step) {
+        null, SignInStep.SignedIn -> Unit
+        SignInStep.CheckingServer ->
+            InfoBanner(kind = BannerKind.Info, title = stringResource(R.string.sync_checking), action = cancel, modifier = modifier, liveRegion = true)
+        is SignInStep.WaitingForBrowser -> InfoBanner(
+            kind = BannerKind.Info,
+            title = stringResource(R.string.sync_waiting_title),
+            body = stringResource(R.string.sync_waiting_body),
+            action = UiAction(stringResource(R.string.sync_open_browser)) { runCatching { browser.openUri(step.page) } },
+            secondaryAction = cancel,
+            modifier = modifier,
+            liveRegion = true
         )
-        OutlinedTextField(
-            value = state.form.username,
-            onValueChange = viewModel::setUser,
-            label = { Text(stringResource(R.string.sync_user_label)) },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth()
-        )
-        OutlinedTextField(
-            value = state.form.password,
-            onValueChange = viewModel::setPassword,
-            label = { Text(stringResource(R.string.sync_password_label)) },
-            supportingText = {
-                Text(stringResource(if (state.sync.hasPassword && state.form.password.isEmpty()) R.string.sync_password_saved else R.string.sync_password_help))
-            },
-            singleLine = true,
-            visualTransformation = PasswordVisualTransformation(),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-            modifier = Modifier.fillMaxWidth()
-        )
-        if (state.sync.hasPassword && state.form.password.isEmpty()) {
-            Text(stringResource(R.string.sync_password_help), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        is SignInStep.Failed ->
+            InfoBanner(kind = BannerKind.Error, title = stringResource(syncErrorText(step.error)), modifier = modifier, liveRegion = true)
+    }
+}
+
+/** Who is connected, and the way back in when the server no longer accepts this phone. */
+@Composable
+private fun AccountSection(state: SyncScreenState, viewModel: SyncViewModel) {
+    val sync = state.sync
+    SettingsGroup(modifier = GroupModifier) {
+        SettingsRow(title = sync.username, summary = sync.serverUrl, icon = Icons.Filled.AccountCircle)
+    }
+    LoginProgress(state.login, viewModel, GroupModifier)
+    if (!state.loggingIn && (sync.lastError == SyncError.AUTH || sync.lastError == SyncError.CREDENTIALS_UNAVAILABLE)) {
+        Button(onClick = { viewModel.signIn(sync.serverUrl) }, modifier = GroupModifier.heightIn(min = Spacing.MinTarget)) {
+            Text(stringResource(R.string.sync_sign_in_again))
         }
     }
 }
@@ -200,9 +225,7 @@ private fun ActionMessage(action: SyncAction, modifier: Modifier) {
     // Progress, success and failure appear under the buttons: TalkBack announces them by itself.
     when (action) {
         SyncAction.None -> Unit
-        SyncAction.Testing -> InfoBanner(kind = BannerKind.Info, title = stringResource(R.string.sync_testing), modifier = modifier, liveRegion = true)
-        SyncAction.TestOk -> InfoBanner(kind = BannerKind.Success, title = stringResource(R.string.sync_test_ok), modifier = modifier, liveRegion = true)
-        SyncAction.Saved -> InfoBanner(kind = BannerKind.Success, title = stringResource(R.string.sync_saved), modifier = modifier, liveRegion = true)
+        SyncAction.Syncing -> InfoBanner(kind = BannerKind.Info, title = stringResource(R.string.sync_syncing), modifier = modifier, liveRegion = true)
         is SyncAction.Done -> InfoBanner(
             kind = BannerKind.Success,
             title = stringResource(R.string.sync_result, action.counters.pulled, action.counters.pushed),
@@ -214,12 +237,8 @@ private fun ActionMessage(action: SyncAction, modifier: Modifier) {
             modifier = modifier,
             liveRegion = true
         )
-        is SyncAction.Failed -> InfoBanner(
-            kind = BannerKind.Error,
-            title = stringResource(syncErrorText(action.error)),
-            modifier = modifier,
-            liveRegion = true
-        )
+        // The "last problem" under the status says why.
+        is SyncAction.Failed -> Unit
     }
 }
 
@@ -259,7 +278,8 @@ private fun StatusSection(state: SyncScreenState, viewModel: SyncViewModel) {
                 kind = BannerKind.Error,
                 title = stringResource(R.string.sync_error_title),
                 body = stringResource(syncErrorText(error)),
-                modifier = GroupModifier
+                modifier = GroupModifier,
+                liveRegion = true
             )
         }
     }

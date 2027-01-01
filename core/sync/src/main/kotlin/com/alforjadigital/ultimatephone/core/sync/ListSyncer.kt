@@ -134,14 +134,6 @@ class ListSyncer(
     }
 }
 
-/** Checks the server, the user and the app password with one PROPFIND on the WebDAV root. */
-suspend fun testConnection(dav: WebDav): SyncResult = try {
-    dav.stat("")
-    SyncResult()
-} catch (e: SyncException) {
-    SyncResult(error = e.error, detail = e.message)
-}
-
 /** True when a list differs from what the last successful sync left. Needs no network and no credentials. */
 suspend fun hasPendingChanges(local: LocalLists, state: SyncStateStore): Boolean = ListType.entries.any { list ->
     val entries = local.entries(list)

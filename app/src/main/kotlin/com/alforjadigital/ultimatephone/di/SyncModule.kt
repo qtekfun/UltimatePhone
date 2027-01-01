@@ -1,10 +1,12 @@
 package com.alforjadigital.ultimatephone.di
 
 import android.content.Context
+import android.os.Build
 import com.alforjadigital.ultimatephone.core.spam.lists.SpamDatabase
 import com.alforjadigital.ultimatephone.core.spam.lists.SpamListsRepository
 import com.alforjadigital.ultimatephone.core.sync.KeystoreSecretCipher
 import com.alforjadigital.ultimatephone.core.sync.LocalLists
+import com.alforjadigital.ultimatephone.core.sync.NextcloudLogin
 import com.alforjadigital.ultimatephone.core.sync.OkHttpWebDav
 import com.alforjadigital.ultimatephone.core.sync.SecretVault
 import com.alforjadigital.ultimatephone.sync.DataStoreSyncSettings
@@ -41,7 +43,10 @@ object SyncModule {
     @Provides
     @Singleton
     fun syncRepository(settings: SyncSettings, vault: SecretVault, lists: LocalLists): SyncRepository =
-        DefaultSyncRepository(settings, vault, lists, WebDavFactory { root, credentials -> OkHttpWebDav(root, credentials) })
+        DefaultSyncRepository(settings, vault, lists, WebDavFactory { root, credentials -> OkHttpWebDav(root, credentials) }, NextcloudLogin(sessionName()))
+
+    /** How this phone is called in the list of sessions of Nextcloud. Headers only take plain characters. */
+    private fun sessionName() = "UltimatePhone (${Build.MODEL.filter { it in ' '..'~' }})"
 
     @Provides
     @Singleton

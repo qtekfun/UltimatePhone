@@ -3,6 +3,11 @@
 All notable changes to UltimatePhone. Versions follow [SemVer](https://semver.org/); the
 same text is kept under `fastlane/metadata/android/*/changelogs` for F-Droid.
 
+## [0.7.0]
+
+- Nextcloud: log in with the browser, with your usual user, two-factor login included. There are no app passwords to create or copy.
+- Logging out also closes the session of this phone in Nextcloud. Accounts already connected keep working.
+
 ## [0.6.2]
 
 - Built, signed and published from the project's own server.

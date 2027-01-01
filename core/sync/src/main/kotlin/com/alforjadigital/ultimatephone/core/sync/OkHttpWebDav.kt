@@ -17,6 +17,13 @@ import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 
+/** A failed request as the error the user is told. */
+internal fun networkFailure(e: IOException): SyncException = when {
+    e is SSLException || e.cause is CertificateException -> SyncException(SyncError.TLS, "TLS: ${e.javaClass.simpleName}", e)
+    e is SocketTimeoutException -> SyncException(SyncError.NETWORK, "Timed out", e)
+    else -> SyncException(SyncError.NETWORK, e.javaClass.simpleName, e)
+}
+
 /**
  * WebDAV over OkHttp with app-password Basic authentication.
  *
@@ -114,14 +121,14 @@ class OkHttpWebDav(
                 val response = try {
                     runInterruptible { client.newCall(builder.build()).execute() }
                 } catch (e: IOException) {
-                    throw translate(e)
+                    throw networkFailure(e)
                 }
                 val location = if (response.code in REDIRECTS) response.header("Location") else null
                 if (location == null) {
                     return@withContext try {
                         runInterruptible { response.use(read) }
                     } catch (e: IOException) {
-                        throw translate(e)
+                        throw networkFailure(e)
                     }
                 }
                 val next = response.request.url.resolve(location)
@@ -153,12 +160,6 @@ class OkHttpWebDav(
         401, 403 -> SyncException(SyncError.AUTH, "HTTP $code")
         408, 423, 429, in 500..599 -> SyncException(SyncError.NETWORK, "HTTP $code")
         else -> SyncException(SyncError.UNKNOWN, "HTTP $code")
-    }
-
-    private fun translate(e: IOException): SyncException = when {
-        e is SSLException || e.cause is CertificateException -> SyncException(SyncError.TLS, "TLS: ${e.javaClass.simpleName}", e)
-        e is SocketTimeoutException -> SyncException(SyncError.NETWORK, "Timed out", e)
-        else -> SyncException(SyncError.NETWORK, e.javaClass.simpleName, e)
     }
 
     companion object {

@@ -200,10 +200,8 @@ class WebDavTest {
     }
 
     @Test
-    fun testConnectionReportsAuthFailure() = runTest {
+    fun aRefusedPasswordIsAnAuthError() = runTest {
         server.enqueue(MockResponse().setResponseCode(401))
-        assertEquals(SyncError.AUTH, testConnection(dav()).error)
-        server.enqueue(MockResponse().setResponseCode(207).setBody(multistatus))
-        assertTrue(testConnection(dav()).isSuccess)
+        assertEquals(SyncError.AUTH, (runCatching { dav().stat("") }.exceptionOrNull() as SyncException).error)
     }
 }

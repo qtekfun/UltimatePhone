@@ -35,6 +35,9 @@ class InCallViewModel @Inject constructor(
     val calls: StateFlow<List<CallInfo>> = controller.calls
     val audio: StateFlow<AudioState> = controller.audio
 
+    /** What has been typed on the keypad of each call, by call id. */
+    val dtmfDigits: StateFlow<Map<String, String>> = controller.dtmfDigits
+
     /** Call recording: the indicator, the Record button and the one-time warning. */
     val recordingUi: StateFlow<RecordingUi> = recording.ui
 

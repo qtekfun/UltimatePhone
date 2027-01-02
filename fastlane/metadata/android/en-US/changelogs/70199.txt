@@ -1,0 +1,1 @@
+- Fix: the keypad of a call shows the digits you have pressed. They stay until the call ends and are never stored.

@@ -3,6 +3,10 @@
 All notable changes to UltimatePhone. Versions follow [SemVer](https://semver.org/); the
 same text is kept under `fastlane/metadata/android/*/changelogs` for F-Droid.
 
+## [0.7.1]
+
+- Fix: the keypad of a call shows the digits you have pressed. They stay until the call ends and are never stored.
+
 ## [0.7.0]
 
 - Nextcloud: log in with the browser, with your usual user, two-factor login included. There are no app passwords to create or copy.

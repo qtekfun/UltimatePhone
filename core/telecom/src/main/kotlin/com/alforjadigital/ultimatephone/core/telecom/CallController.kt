@@ -27,6 +27,9 @@ interface CallController {
     val calls: StateFlow<List<CallInfo>>
     val audio: StateFlow<AudioState>
 
+    /** The digits typed on the keypad of each call, by call id, until the call ends. Never log or store them: they can be a PIN. */
+    val dtmfDigits: StateFlow<Map<String, String>>
+
     fun answer(id: String)
 
     /** Declines a ringing call; with [message], Telecom texts it to the caller (see [CallInfo.canRespondViaText]). */

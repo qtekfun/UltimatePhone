@@ -211,6 +211,7 @@ class InCallSpamTest {
     private class Controller(calls: List<CallInfo>) : CallController {
         override val calls = MutableStateFlow(calls)
         override val audio = MutableStateFlow(AudioState.Default)
+        override val dtmfDigits = MutableStateFlow(emptyMap<String, String>())
         val simSelections = mutableListOf<Pair<String, String>>()
 
         override fun selectSim(id: String, sim: SimAccount) {

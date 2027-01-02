@@ -39,6 +39,7 @@
     <string name="incall_state_off">Desactivado</string>
     <string name="incall_key_star">Asterisco</string>
     <string name="incall_key_pound">Almohadilla</string>
+    <string name="incall_typed_digits">Pulsado: %1$s</string>
 
     <string name="settings_phone_app">App de teléfono</string>
     <string name="settings_phone_app_active">UltimatePhone es tu app de teléfono predeterminada</string>

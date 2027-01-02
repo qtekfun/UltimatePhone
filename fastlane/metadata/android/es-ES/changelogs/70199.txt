@@ -1,0 +1,1 @@
+- Corrección: el teclado de la llamada muestra los números que has pulsado. Siguen ahí hasta que termina la llamada y no se guardan.

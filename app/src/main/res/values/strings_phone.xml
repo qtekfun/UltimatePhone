@@ -39,6 +39,7 @@
     <string name="incall_state_off">Off</string>
     <string name="incall_key_star">Star</string>
     <string name="incall_key_pound">Pound</string>
+    <string name="incall_typed_digits">Typed: %1$s</string>
 
     <string name="settings_phone_app">Phone app</string>
     <string name="settings_phone_app_active">UltimatePhone is your default phone app</string>

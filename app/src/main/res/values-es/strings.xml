@@ -15,4 +15,5 @@
     <string name="widget_favorites_name">Favoritos</string>
     <string name="widget_favorites_description">Tus contactos favoritos, listos para llamar.</string>
     <string name="widget_favorites_empty">Marca un contacto como favorito para verlo aquí.</string>
+    <string name="source_code">Código fuente</string>
 </resources>

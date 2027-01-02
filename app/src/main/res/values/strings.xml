@@ -18,4 +18,5 @@
     <string name="widget_favorites_name">Favorites</string>
     <string name="widget_favorites_description">Your favorite contacts, ready to call.</string>
     <string name="widget_favorites_empty">Mark a contact as a favorite to see it here.</string>
+    <string name="source_code">Source code</string>
 </resources>

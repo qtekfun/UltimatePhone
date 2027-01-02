@@ -14,6 +14,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.CloudDownload
+import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Contacts
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
@@ -37,6 +38,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
@@ -235,11 +237,20 @@ private fun SimGroup(state: SettingsUiState, viewModel: SettingsViewModel) {
     }
 }
 
+private const val SOURCE_URL = "https://github.com/alforjadigital/UltimatePhone"
+
 @Composable
 private fun AboutGroup(state: SettingsUiState, viewModel: SettingsViewModel) {
+    val browser = LocalUriHandler.current
     var diagnosticsOpen by remember { mutableStateOf(false) }
     SettingsGroup(title = stringResource(R.string.settings_about), modifier = GroupModifier) {
         SettingsRow(title = stringResource(R.string.settings_version, BuildConfig.VERSION_NAME), icon = Icons.Filled.Info)
+        SettingsRow(
+            title = stringResource(R.string.source_code),
+            icon = Icons.Filled.Code,
+            // A phone may have no browser: then there is nothing to open.
+            onClick = { runCatching { browser.openUri(SOURCE_URL) } }
+        )
         val stateText = stringResource(if (diagnosticsOpen) R.string.design2_expanded else R.string.design2_collapsed)
         SettingsRow(
             title = stringResource(R.string.settings_diagnostics),

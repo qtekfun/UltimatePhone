@@ -5,9 +5,17 @@
 An Android phone and contacts app (one install, two icons) with a **fully local spam filter**: it downloads lists, decides on the device and
 warns you before you pick up. No phone number leaves the device, except towards the Nextcloud you configure yourself.
 
+[![CI](https://github.com/alforjadigital/UltimatePhone/actions/workflows/ci.yml/badge.svg)](https://github.com/alforjadigital/UltimatePhone/actions/workflows/ci.yml)
+[![Latest release](https://img.shields.io/github/v/release/alforjadigital/UltimatePhone?sort=semver)](https://github.com/alforjadigital/UltimatePhone/releases/latest)
+
+<p align="center">
+  <a href="https://github.com/alforjadigital/UltimatePhone/releases/latest"><img src="https://raw.githubusercontent.com/rubenpgrady/get-it-on-github/refs/heads/main/get-it-on-github.png" alt="Get it on GitHub" height="80"></a>
+  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/alforjadigital/UltimatePhone"><img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" alt="Get it on Obtainium" height="80"></a>
+</p>
+
 - Android 12+ (API 31), any manufacturer, with or without Google services. No Play Services, Firebase or ML Kit.
 - Kotlin, Jetpack Compose, Material 3 Expressive. App in English and Spanish.
-- GPL-3.0-or-later. Business and spam data live in [UltimatePhone-data](https://github.com/qtekfun/UltimatePhone-data).
+- GPL-3.0-or-later. Business and spam data live in [UltimatePhone-data](https://github.com/alforjadigital/UltimatePhone-data).
 
 **Status: 0.1.0, the first version.** Phone, call screen, history, contacts, local spam filter, business data packs,
 Nextcloud sync and encrypted backup are implemented. It has been tried on a Pixel 8 and a realme (Android 16) and is not
@@ -15,8 +23,8 @@ yet tested on a wide range of devices: see [`docs/spec/compat-matrix.md`](docs/s
 lives in [`docs/spec/`](docs/spec/README.md) (written in Spanish), deviations from it in
 [`docs/spec/DEVIATIONS.md`](docs/spec/DEVIATIONS.md).
 
-Download: [alforjadigital.com](https://alforjadigital.com). Data packs come from
-[UltimatePhone-data](https://github.com/qtekfun/UltimatePhone-data) and are signed; the app verifies them before use.
+Download: [GitHub Releases](https://github.com/alforjadigital/UltimatePhone/releases/latest). Data packs come from
+[UltimatePhone-data](https://github.com/alforjadigital/UltimatePhone-data) and are signed; the app verifies them before use.
 
 ## Build
 

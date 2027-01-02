@@ -1,0 +1,81 @@
+# Smoke tests on an emulator: the app must start and stay up on Android with and without Google apps.
+# Slow (an emulator boots in CI), so it runs on pushes to master, on pull requests that touch the app, and on demand.
+name: Instrumented smoke tests
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    paths:
+      - "app/**"
+      - "core/**"
+      - "gradle/**"
+      - "build.gradle.kts"
+      - ".github/workflows/instrumented.yml"
+      - "scripts/scenario.sh"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: instrumented-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    name: emulator (${{ matrix.target }}, API ${{ matrix.api }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # AOSP image: no Google apps or services, the "universal compatibility" case.
+          - target: default
+            api: 34
+          - target: google_apis
+            api: 34
+          # Android 16, what current phones run (the realme and the Pixel the app is tried on).
+          - target: default
+            api: 36
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run the smoke tests
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: ${{ matrix.api }}
+          target: ${{ matrix.target }}
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: |
+            ./gradlew connectedDebugAndroidTest
+            ./gradlew assembleDebug
+            ./scripts/scenario.sh
+
+      - name: Upload reports
+        if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: reports-${{ matrix.target }}
+          path: |
+            app/build/reports/androidTests/
+            app/build/outputs/androidTest-results/
+          retention-days: 14

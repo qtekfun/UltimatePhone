@@ -18,7 +18,7 @@
 - Comprobar en CI que no hay permisos ni dependencias de Google, incluidas las transitivas (script que falla si aparece GMS, Firebase o ML Kit).
 - Tests instrumentados en un emulador **AOSP sin GApps** además de uno con Google APIs, para vigilar la compatibilidad universal.
 - Tests de la lógica pura (motor de decisión, normalización, fusión de sync, cifrado de exportación) obligatorios en CI.
-- Dependabot o Renovate solo si UltimateGallery los usa.
+- Dependabot propone las actualizaciones y se mezclan solas cuando pasan las comprobaciones.
 - Documentar en el README cómo verificar la firma del APK.
 
 ## Definition of Done de una release

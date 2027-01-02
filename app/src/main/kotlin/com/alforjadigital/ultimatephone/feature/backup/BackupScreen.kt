@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FileDownload
@@ -19,12 +19,11 @@ import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -32,8 +31,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.alforjadigital.ultimatephone.R
@@ -136,8 +133,11 @@ private fun titles(ids: List<Int>): String = LocalContext.current.let { context 
 
 @Composable
 private fun PasswordDialog(title: Int, confirmLabel: Int, repeat: Boolean, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
-    var password by remember { mutableStateOf("") }
-    var again by remember { mutableStateOf("") }
+    // Not saveable: a password must not end up in the saved state of the screen.
+    val passwordField = remember { TextFieldState() }
+    val againField = remember { TextFieldState() }
+    val password = passwordField.text.toString()
+    val again = againField.text.toString()
     val tooShort = repeat && password.length < MIN_PASSWORD_LENGTH
     val mismatch = repeat && password != again
     AlertDialog(
@@ -146,24 +146,16 @@ private fun PasswordDialog(title: Int, confirmLabel: Int, repeat: Boolean, onDis
         title = { Text(stringResource(title)) },
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.Small)) {
-                OutlinedTextField(
-                    value = password,
-                    onValueChange = { password = it },
+                OutlinedSecureTextField(
+                    state = passwordField,
                     label = { Text(stringResource(R.string.backup_password)) },
-                    singleLine = true,
-                    visualTransformation = PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                     supportingText = if (repeat) ({ Text(stringResource(R.string.backup_password_short, MIN_PASSWORD_LENGTH)) }) else null,
                     isError = repeat && password.isNotEmpty() && tooShort
                 )
                 if (repeat) {
-                    OutlinedTextField(
-                        value = again,
-                        onValueChange = { again = it },
+                    OutlinedSecureTextField(
+                        state = againField,
                         label = { Text(stringResource(R.string.backup_password_repeat)) },
-                        singleLine = true,
-                        visualTransformation = PasswordVisualTransformation(),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                         isError = again.isNotEmpty() && mismatch,
                         supportingText = if (again.isNotEmpty() && mismatch) ({ Text(stringResource(R.string.backup_password_mismatch)) }) else null
                     )

@@ -39,6 +39,7 @@ subprojects {
     }
     tasks.withType<KotlinCompile>().configureEach {
         // Hilt 2.61 cannot read Kotlin 2.5 metadata yet.
+        compilerOptions.allWarningsAsErrors.set(true)
         compilerOptions.languageVersion.set(KotlinVersion.KOTLIN_2_4)
     }
     extensions.configure<KtlintExtension> {

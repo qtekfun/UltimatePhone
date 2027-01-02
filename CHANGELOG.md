@@ -3,6 +3,19 @@
 All notable changes to UltimatePhone. Versions follow [SemVer](https://semver.org/); the
 same text is kept under `fastlane/metadata/android/*/changelogs` for F-Droid.
 
+## [0.7.1]
+
+- Fix: the keypad of a call shows the digits you have pressed. They stay until the call ends and are never stored.
+
+## [0.7.0]
+
+- Nextcloud: log in with the browser, with your usual user, two-factor login included. There are no app passwords to create or copy.
+- Logging out also closes the session of this phone in Nextcloud. Accounts already connected keep working.
+
+## [0.6.2]
+
+- Built, signed and published from the project's own server.
+
 ## [0.6.1]
 
 - New package name: `com.alforjadigital.ultimatephone`. Android sees a new app: it installs next to the old one and does not take its data.

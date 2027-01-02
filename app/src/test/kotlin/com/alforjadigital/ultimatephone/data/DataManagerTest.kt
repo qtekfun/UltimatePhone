@@ -5,6 +5,7 @@ import com.alforjadigital.ultimatephone.core.datapacks.RefreshResult
 import com.alforjadigital.ultimatephone.core.phonenumber.LibPhoneNormalizer
 import com.alforjadigital.ultimatephone.core.spam.decision.SpamLevel
 import com.alforjadigital.ultimatephone.core.spam.sources.SourceFormat
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -16,6 +17,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class DataManagerTest {
     private val published = manifest(
         entry("businesses-es", version = "2026.11.01"),

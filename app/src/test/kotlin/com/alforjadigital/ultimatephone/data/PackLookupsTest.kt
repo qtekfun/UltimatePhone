@@ -9,6 +9,7 @@ import com.alforjadigital.ultimatephone.core.spam.sources.PackDatabase
 import com.alforjadigital.ultimatephone.core.spam.sources.PackEntry as PackRow
 import java.io.File
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -20,6 +21,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class PackLookupsTest {
     private val rulesJson = """
         {"schema":1,"version":"2026.10.01","rules":[

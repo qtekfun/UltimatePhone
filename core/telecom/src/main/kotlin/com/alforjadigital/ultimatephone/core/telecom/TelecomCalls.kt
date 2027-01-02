@@ -32,6 +32,8 @@ object TelecomCalls : CallController {
     /** Tones each call is waiting to send after a ";", until the user answers. */
     private val postDialWaits = ConcurrentHashMap<String, String>()
 
+    private val digits = DtmfDigits()
+
     /** Display form of each live call's number, formatted once per call instead of on every state change. */
     private val displays = ConcurrentHashMap<String, String>()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -54,6 +56,7 @@ object TelecomCalls : CallController {
 
     override val calls: StateFlow<List<CallInfo>> get() = callsState
     override val audio: StateFlow<AudioState> get() = audioState
+    override val dtmfDigits: StateFlow<Map<String, String>> get() = digits.byCall
 
     internal fun attach(service: InCallService, context: Context) {
         this.service = service
@@ -97,6 +100,7 @@ object TelecomCalls : CallController {
         labels.remove(id)
         displays.remove(id)
         postDialWaits.remove(id)
+        digits.clear(id)
         rebuild()
     }
 
@@ -151,6 +155,7 @@ object TelecomCalls : CallController {
      * The accounts Telecom offers for a call waiting for a SIM. Telecom lists them in the call's extras; when a build leaves
      * them out, every call-capable account is offered instead.
      */
+    @Suppress("DEPRECATION") // Android still fills in this extra, and its successor is not in every version the app supports.
     private fun simChoices(details: Call.Details): List<SimAccount> {
         val repository = sims ?: return emptyList()
         val offered = listOfNotNull(details.intentExtras, details.extras)
@@ -205,7 +210,9 @@ object TelecomCalls : CallController {
     }
 
     override fun playDtmf(id: String, digit: Char) {
-        callFor(id)?.playDtmfTone(digit)
+        val call = callFor(id) ?: return
+        digits.add(id, digit)
+        call.playDtmfTone(digit)
     }
 
     override fun stopDtmf(id: String) {

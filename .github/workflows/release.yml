@@ -1,79 +1,274 @@
-# Builds the release APK for a version tag (vX.Y.Z or vX.Y.Z-rcN) and publishes it as a GitHub
-# Release with the notes of that version from CHANGELOG.md. See RELEASING.md.
-#
-# With the UG_KEYSTORE_* secrets set, the APK is signed with the release key. Without them it is
-# signed with the debug key, which is installable but not suitable for distribution, and the
-# release notes say so.
+# SPDX-FileCopyrightText: 2026 UltimatePhone contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# Release (see RELEASING.md).
+# - Tag vX.Y.Z (push): checks the tag against appVersion, runs the checks, builds the
+#   unsigned APK, signs and verifies it in a job of its own (the only one that sees the key: no Gradle,
+#   plugin or library runs there) and publishes a release of this repository with the APK and its SHA-256.
+#   Then it sends the same version to internal testing in Google Play (docs/google-play.md).
+# - Manual dispatch: a dry run that builds and checks everything and publishes nothing.
 name: Release
 
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  release:
-    runs-on: [self-hosted, alforja]
-    timeout-minutes: 40
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      publish: ${{ steps.v.outputs.publish }}
+      code: ${{ steps.code.outputs.code }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      - name: Version and mode
+        id: v
+        env:
+          EVENT: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
+        run: |
+          version=$(sed -n 's/^appVersion=//p' gradle.properties)
+          test -n "$version" || { echo "::error::No appVersion in gradle.properties"; exit 1; }
+          if [[ "$EVENT" == push && "$REF_TYPE" == tag ]]; then
+            publish=true
+            test "v$version" = "$GITHUB_REF_NAME" \
+              || { echo "::error::Tag $GITHUB_REF_NAME does not match appVersion $version"; exit 1; }
+            grep -q "^## \[$version\]" CHANGELOG.md \
+              || { echo "::error::CHANGELOG.md has no section for $version"; exit 1; }
+          else
+            publish=false
+            echo "::notice::Dry run of $version: builds and checks everything, publishes nothing"
+          fi
+          { echo "version=$version"; echo "publish=$publish"; } >> "$GITHUB_OUTPUT"
+
+      - name: Release notes
+        env:
+          VERSION: ${{ steps.v.outputs.version }}
+        run: |
+          awk -v v="$VERSION" '$0 ~ "^## \\[" v "\\]" {found=1; next} found && /^## \[/ {exit} found {print}' \
+            CHANGELOG.md > notes.md
 
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: 21
 
-      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
-      - name: Check that the tag matches appVersion
+      - name: Android SDK
+        run: tools/ci/install-android-sdk.sh
+
+      # Unsigned: the signing secrets are not in this job.
+      - name: Check and build the release APK and the bundle for Google Play
+        run: ./gradlew check assembleRelease bundleRelease
+
+      - name: Version code
+        id: code
         run: |
-          version=$(grep '^appVersion=' gradle.properties | cut -d= -f2)
-          test "v$version" = "$GITHUB_REF_NAME" || { echo "Tag $GITHUB_REF_NAME does not match appVersion $version"; exit 1; }
+          code=$(python3 -c 'import json, sys; print(json.load(sys.stdin)["elements"][0]["versionCode"])' \
+            < app/build/outputs/apk/release/output-metadata.json)
+          echo "code=$code" >> "$GITHUB_OUTPUT"
 
-      # Robolectric's Android jars, as the CI of master left them. Read only: nothing else could read
-      # a copy saved here. Without a copy, the tests download them.
-      - name: Restore Robolectric Android jars
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          path: ~/.m2/repository/org/robolectric
-          key: robolectric-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
-          restore-keys: robolectric-${{ runner.os }}-
+          name: unsigned-apk
+          path: |
+            app/build/outputs/apk/release/app-release-unsigned.apk
+            notes.md
+          if-no-files-found: error
+          retention-days: 7
 
-      - name: Check and build the release APK
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unsigned-bundle
+          path: app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 7
+
+  # Only the Android SDK's own tools run here, next to the key.
+  sign:
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            tools/release
+            tools/ci
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: unsigned-apk
+          path: unsigned
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Android SDK
+        run: tools/ci/install-android-sdk.sh
+
+      # --alignment-preserved: apksigner otherwise moves the entries, and a rebuild would no longer
+      # match (checked in the next step).
+      - name: Sign the APK
         env:
-          UG_KEYSTORE_BASE64: ${{ secrets.UG_KEYSTORE_BASE64 }}
-          UG_KEYSTORE_PASSWORD: ${{ secrets.UG_KEYSTORE_PASSWORD }}
-          UG_KEY_ALIAS: ${{ secrets.UG_KEY_ALIAS }}
-          UG_KEY_PASSWORD: ${{ secrets.UG_KEY_PASSWORD }}
+          UP_KEYSTORE_BASE64: ${{ secrets.UP_KEYSTORE_BASE64 }}
+          UP_KEYSTORE_PASSWORD: ${{ secrets.UP_KEYSTORE_PASSWORD }}
+          UP_KEY_PASSWORD: ${{ secrets.UP_KEY_PASSWORD }}
+          PUBLISH: ${{ needs.apk.outputs.publish }}
         run: |
-          if [ -n "$UG_KEYSTORE_BASE64" ]; then
-            export UG_KEYSTORE_FILE="$RUNNER_TEMP/release.jks"
-            echo "$UG_KEYSTORE_BASE64" | base64 -d > "$UG_KEYSTORE_FILE"
-            echo "SIGNED=release" >> "$GITHUB_ENV"
-          else
-            echo "SIGNED=debug" >> "$GITHUB_ENV"
+          if [[ -z "$UP_KEYSTORE_BASE64" ]]; then
+            if [[ "$PUBLISH" == true ]]; then
+              echo "::error::Missing signing secrets (UP_KEYSTORE_BASE64, see RELEASING.md)"; exit 1
+            fi
+            echo "::warning::Dry run without signing secrets: the APK is unsigned"; exit 0
           fi
-          ./gradlew check assembleRelease
-          rm -f "$RUNNER_TEMP/release.jks"
+          bt=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)
+          work=$(mktemp -d)
+          keystore="$work/release.jks"
+          trap 'rm -rf "$work"' EXIT
+          (umask 077 && base64 -d <<< "$UP_KEYSTORE_BASE64" > "$keystore")
+          apk=$(find unsigned -name app-release-unsigned.apk)
+          "$bt/apksigner" sign --alignment-preserved true \
+            --v1-signing-enabled false --v2-signing-enabled true --v3-signing-enabled false \
+            --ks "$keystore" --ks-key-alias release \
+            --ks-pass env:UP_KEYSTORE_PASSWORD --key-pass env:UP_KEY_PASSWORD \
+            --out signed.apk "$apk"
 
-      - name: Publish the GitHub Release
+      # The default `bash -e` has no pipefail: commands that must fail the step are not piped.
+      - name: Verify, name and hash the APK
+        env:
+          VERSION: ${{ needs.apk.outputs.version }}
+          PUBLISH: ${{ needs.apk.outputs.publish }}
+        run: |
+          bt=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)
+          unsigned=$(find unsigned -name app-release-unsigned.apk)
+          if [[ -f signed.apk ]]; then
+            src=signed.apk
+            python3 -I tools/release/same_contents.py "$unsigned" "$src"
+            certs=$("$bt/apksigner" verify --print-certs "$src")
+            { echo '```'; grep -v WARNING <<< "$certs" || true; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          elif [[ "$PUBLISH" != true ]]; then
+            src="$unsigned"
+          else
+            echo "::error::No signed release APK"; exit 1
+          fi
+          badging=$("$bt/aapt2" dump badging "$src")
+          head -n 1 <<< "$badging"
+          [[ "$badging" == *"versionName='$VERSION'"* ]] \
+            || { echo "::error::The APK is not version $VERSION"; exit 1; }
+          apk="UltimatePhone-$VERSION.apk"
+          cp "$src" "$apk"
+          sha256sum "$apk" > "$apk.sha256"
+          cat "$apk.sha256" >> "$GITHUB_STEP_SUMMARY"
+          cp "$(find unsigned -name notes.md)" notes.md
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: apk
+          path: |
+            UltimatePhone-*.apk*
+            notes.md
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: [apk, sign]
+    if: needs.apk.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: apk
+
+      - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.apk.outputs.version }}
         run: |
-          version="${GITHUB_REF_NAME#v}"
-          awk -v v="$version" '$0 ~ "^## \\[" v "\\]" {found=1; next} found && /^## \[/ {exit} found {print}' CHANGELOG.md > notes.md
-          if [ "$SIGNED" = "debug" ]; then
-            printf '\n> **Note:** this APK is signed with the debug key because no release signing key is configured. It is installable for testing, but it is not a distribution build.\n' >> notes.md
+          apk="UltimatePhone-$VERSION.apk"
+          sha256sum -c "$apk.sha256"
+          # The backticks are Markdown for the notes, not a command.
+          # shellcheck disable=SC2016
+          printf '\nSHA-256: `%s`\n' "$(cut -d' ' -f1 "$apk.sha256")" >> notes.md
+          gh release create "$GITHUB_REF_NAME" "$apk" "$apk.sha256" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "UltimatePhone $VERSION" --notes-file notes.md --latest
+
+  # Last and on its own: if Google refuses, the release is already out and only this job is run again.
+  # The key here is the upload key, not the one of the APK. A dry run signs and logs in, and sends nothing.
+  play:
+    needs: [apk, sign, publish]
+    if: ${{ !cancelled() && needs.sign.result == 'success' && (needs.publish.result == 'success' || needs.apk.outputs.publish != 'true') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            tools/release
+            fastlane/metadata
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: unsigned-bundle
+          path: bundle
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Sign the bundle with the upload key
+        id: bundle
+        env:
+          PLAY_UPLOAD_KEYSTORE_BASE64: ${{ secrets.PLAY_UPLOAD_KEYSTORE_BASE64 }}
+          PLAY_UPLOAD_PASSWORD: ${{ secrets.PLAY_UPLOAD_PASSWORD }}
+        run: |
+          if [[ -z "$PLAY_UPLOAD_KEYSTORE_BASE64" ]]; then
+            echo "::warning::No upload key (PLAY_UPLOAD_KEYSTORE_BASE64): nothing goes to Google Play"; exit 0
           fi
-          apk="UltimatePhone-$version.apk"
-          cp app/build/outputs/apk/release/app-release.apk "$apk"
-          # Only the release candidates are pre-releases.
-          case "$version" in
-            *-rc*) kind=--prerelease ;;
-            *) kind=--latest ;;
-          esac
-          gh release create "$GITHUB_REF_NAME" "$apk" --title "UltimatePhone $version" --notes-file notes.md "$kind"
+          work=$(mktemp -d)
+          trap 'rm -rf "$work"' EXIT
+          (umask 077 && base64 -d <<< "$PLAY_UPLOAD_KEYSTORE_BASE64" > "$work/upload.jks")
+          file=$(find bundle -name '*.aab')
+          jarsigner -keystore "$work/upload.jks" -storepass:env PLAY_UPLOAD_PASSWORD "$file" upload > /dev/null
+          # An unsigned bundle is refused only after the whole upload: find out here.
+          result=$(jarsigner -verify "$file")
+          [[ "$result" == *"jar verified"* ]] || { echo "::error::The bundle is not signed"; exit 1; }
+          echo "file=$file" >> "$GITHUB_OUTPUT"
+
+      - name: Send it to internal testing
+        if: steps.bundle.outputs.file != ''
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          FILE: ${{ steps.bundle.outputs.file }}
+          CODE: ${{ needs.apk.outputs.code }}
+          PUBLISH: ${{ needs.apk.outputs.publish }}
+        run: |
+          if [[ -z "$PLAY_SERVICE_ACCOUNT_JSON" ]]; then
+            echo "::warning::No service account (PLAY_SERVICE_ACCOUNT_JSON): nothing goes to Google Play"
+          elif [[ "$PUBLISH" == true ]]; then
+            python3 tools/release/play_upload.py "$FILE" "$CODE"
+          else
+            python3 tools/release/play_upload.py --check
+          fi

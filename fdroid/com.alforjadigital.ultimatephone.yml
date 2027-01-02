@@ -31,6 +31,6 @@ Builds:
 AllowedAPKSigningKeys: af3a47c1946ee6626b7913b3b14631301b65fb40523a7ccd729d266094b95b05
 
 AutoUpdateMode: Version
-UpdateCheckMode: Tags ^v[0-9]+\.[0-9]+\.[0-9]+(-rc[0-9]+)?$
+UpdateCheckMode: Tags ^v[0-9]+\.[0-9]+\.[0-9]+$
 CurrentVersion: 0.6.1
 CurrentVersionCode: 60199

@@ -4,6 +4,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -43,13 +44,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -83,6 +88,7 @@ import com.alforjadigital.ultimatephone.feature.data.businessCategoryLabel
 import com.alforjadigital.ultimatephone.feature.data.businessIcon
 import com.alforjadigital.ultimatephone.feature.spam.CallSpamPanel
 import com.alforjadigital.ultimatephone.feature.spam.CallSpamUi
+import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 
 private const val ENDED_DELAY_MS = 1500L
@@ -93,6 +99,7 @@ private val DIAL_KEYS = listOf("123", "456", "789", "*0#")
 private val COMPACT_HEIGHT = 600.dp
 private val MIN_TOUCH_TARGET = 56.dp
 private val KEY_HEIGHT = 60.dp
+private val KEYPAD_MAX_WIDTH = 320.dp
 private val KEY_PRESSED_CORNER = 18.dp
 private val HANGUP_MAX_WIDTH = 360.dp
 
@@ -110,7 +117,8 @@ fun InCallScreen(viewModel: InCallViewModel, slideToAnswer: Boolean, onAddCall: 
     val audio by viewModel.audio.collectAsStateWithLifecycle()
     val spam by viewModel.spam.collectAsStateWithLifecycle()
     val recording by viewModel.recordingUi.collectAsStateWithLifecycle()
-    var showKeypad by remember { mutableStateOf(false) }
+    val dtmfDigits by viewModel.dtmfDigits.collectAsStateWithLifecycle()
+    var showKeypad by rememberSaveable { mutableStateOf(false) }
 
     // Once nothing is left, show "call ended" for a moment and close.
     LaunchedEffect(calls.isEmpty()) {
@@ -143,6 +151,7 @@ fun InCallScreen(viewModel: InCallViewModel, slideToAnswer: Boolean, onAddCall: 
                             onNotSpam = { viewModel.notSpam(primary) },
                             onMarkSpam = { viewModel.markSpam(primary) },
                             onWhyFlagged = primary.number?.let { number -> { onWhyFlagged(number) } },
+                            dtmfDigits = dtmfDigits[primary.id].orEmpty(),
                             onDtmfDown = { viewModel.dtmfDown(primary, it) },
                             onDtmfUp = { viewModel.dtmfUp(primary) },
                             onPostDial = { send -> viewModel.continuePostDial(primary, send) },
@@ -245,23 +254,32 @@ private fun InfoPane(
     onNotSpam: () -> Unit,
     onMarkSpam: () -> Unit,
     onWhyFlagged: (() -> Unit)?,
+    dtmfDigits: String,
     onDtmfDown: (Char) -> Unit,
     onDtmfUp: () -> Unit,
     onPostDial: (Boolean) -> Unit,
     recordingStatus: @Composable () -> Unit
 ) {
-    Column(
-        modifier = modifier.verticalScroll(rememberScrollState()).padding(top = Spacing.Small),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        recordingStatus()
-        if (other != null) OtherCallCard(other, onSwap = onSwap)
-        CallHeader(call, layout, showAvatar = !showKeypad)
-        call.postDialWait?.let { tones -> PostDialCard(tones, onPostDial) }
-        CallSpamPanel(ui = spam, ringing = call.status == CallStatus.RINGING, onNotSpam = onNotSpam, onMarkSpam = onMarkSpam, onWhyFlagged = onWhyFlagged)
-        if (showKeypad) {
-            Spacer(Modifier.size(Spacing.Medium))
-            DtmfKeypad(onDown = onDtmfDown, onUp = onDtmfUp)
+    val scroll = rememberScrollState()
+    var keypadTop by remember { mutableIntStateOf(0) }
+    // Where the keypad does not fit, as on its side or with large text, the digits stay put above what scrolls.
+    val pinDigits = showKeypad && scroll.maxValue in 1 until Int.MAX_VALUE
+    LaunchedEffect(pinDigits) { if (pinDigits) scroll.scrollTo(keypadTop) }
+    Column(modifier = modifier.padding(top = Spacing.Small), horizontalAlignment = Alignment.CenterHorizontally) {
+        if (pinDigits) TypedDigits(dtmfDigits)
+        Column(modifier = Modifier.fillMaxWidth().verticalScroll(scroll), horizontalAlignment = Alignment.CenterHorizontally) {
+            recordingStatus()
+            if (other != null) OtherCallCard(other, onSwap = onSwap)
+            CallHeader(call, layout, showAvatar = !showKeypad)
+            call.postDialWait?.let { tones -> PostDialCard(tones, onPostDial) }
+            CallSpamPanel(ui = spam, ringing = call.status == CallStatus.RINGING, onNotSpam = onNotSpam, onMarkSpam = onMarkSpam, onWhyFlagged = onWhyFlagged)
+            if (showKeypad) {
+                Spacer(Modifier.size(Spacing.Medium))
+                Column(modifier = Modifier.onPlaced { keypadTop = it.positionInParent().y.roundToInt() }) {
+                    if (!pinDigits) TypedDigits(dtmfDigits)
+                    DtmfKeypad(onDown = onDtmfDown, onUp = onDtmfUp)
+                }
+            }
         }
     }
 }
@@ -445,9 +463,44 @@ private fun SimChoiceControls(modifier: Modifier, call: CallInfo, onSelect: (Sim
     }
 }
 
+/**
+ * What has been typed on the keypad, in one line that stays at its newest end and can be dragged to see the start. The line is
+ * there from the beginning, so the keys do not move under the finger with the first digit.
+ */
+@Composable
+private fun TypedDigits(digits: String) {
+    // Scrolling starts from the end: position 0 is the newest digit.
+    val scroll = rememberScrollState()
+    LaunchedEffect(digits) { scroll.scrollTo(0) }
+    val spoken = digits.map { keyName(it) }.joinToString(" ")
+    val description = stringResource(R.string.incall_typed_digits, spoken)
+    Text(
+        digits,
+        style = MaterialTheme.typography.headlineMedium.tabularFigures(),
+        textAlign = TextAlign.Center,
+        maxLines = 1,
+        softWrap = false,
+        modifier = Modifier
+            .widthIn(max = KEYPAD_MAX_WIDTH)
+            .fillMaxWidth()
+            .padding(bottom = Spacing.Small)
+            // Read one by one and only when asked for: each key already says its name as it is pressed.
+            .clearAndSetSemantics { if (digits.isNotEmpty()) contentDescription = description }
+            .horizontalScroll(scroll, reverseScrolling = true)
+    )
+}
+
+/** How a key is read aloud. */
+@Composable
+private fun keyName(char: Char): String = when (char) {
+    '*' -> stringResource(R.string.incall_key_star)
+    '#' -> stringResource(R.string.incall_key_pound)
+    else -> char.toString()
+}
+
 @Composable
 private fun DtmfKeypad(onDown: (Char) -> Unit, onUp: () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.Small), modifier = Modifier.widthIn(max = 320.dp).fillMaxWidth()) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.Small), modifier = Modifier.widthIn(max = KEYPAD_MAX_WIDTH).fillMaxWidth()) {
         DIAL_KEYS.forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Small), modifier = Modifier.fillMaxWidth()) {
                 row.forEach { char -> DtmfKey(char, onDown, onUp, Modifier.weight(1f)) }
@@ -458,11 +511,7 @@ private fun DtmfKeypad(onDown: (Char) -> Unit, onUp: () -> Unit) {
 
 @Composable
 private fun DtmfKey(char: Char, onDown: (Char) -> Unit, onUp: () -> Unit, modifier: Modifier) {
-    val keyName = when (char) {
-        '*' -> stringResource(R.string.incall_key_star)
-        '#' -> stringResource(R.string.incall_key_pound)
-        else -> char.toString()
-    }
+    val name = keyName(char)
     var pressed by remember { mutableStateOf(false) }
     val fill by animateColorAsState(
         targetValue = if (pressed) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest,
@@ -484,7 +533,7 @@ private fun DtmfKey(char: Char, onDown: (Char) -> Unit, onUp: () -> Unit, modifi
         }.semantics(mergeDescendants = true) {
             // The touch handler above cannot be reached by TalkBack; this gives it a button that sends the tone.
             role = Role.Button
-            contentDescription = keyName
+            contentDescription = name
             onClick {
                 onDown(char)
                 onUp()

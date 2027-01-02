@@ -10,24 +10,19 @@ plugins {
 }
 
 /**
- * The app version lives in one place, `appVersion` in gradle.properties (SemVer, optionally
- * `-rcN`). The version code is derived from it, so it never depends on dates or the machine:
- * (MAJOR*10000 + MINOR*100 + PATCH) * 100 + N for `-rcN`, and 99 for a final release, which
- * therefore sorts after its release candidates.
+ * The app version lives in one place, `appVersion` in gradle.properties (SemVer). The version code
+ * is derived from it, so it never depends on dates or the machine:
+ * (MAJOR*10000 + MINOR*100 + PATCH) * 100 + 99. The 99 keeps it above the release candidates of old.
  */
 val appVersion = providers.gradleProperty("appVersion").get()
 
 fun versionCodeOf(version: String): Int {
-    val match = Regex("""(\d+)\.(\d+)\.(\d+)(?:-rc\.?(\d+))?""").matchEntire(version)
-        ?: error("appVersion must be MAJOR.MINOR.PATCH or MAJOR.MINOR.PATCH-rcN: $version")
-    val (major, minor, patch, rc) = match.destructured
-    require(minor.toInt() < 100 && patch.toInt() < 100 && (rc.isEmpty() || rc.toInt() in 1..98))
-    val base = major.toInt() * 10_000 + minor.toInt() * 100 + patch.toInt()
-    return base * 100 + (rc.toIntOrNull() ?: 99)
+    val match = Regex("""(\d+)\.(\d+)\.(\d+)""").matchEntire(version)
+        ?: error("appVersion must be MAJOR.MINOR.PATCH: $version")
+    val (major, minor, patch) = match.destructured.toList().map { it.toInt() }
+    require(minor < 100 && patch < 100)
+    return (major * 10_000 + minor * 100 + patch) * 100 + 99
 }
-
-/** Release signing from the environment (CI secrets); without it the release build is debug-signed. */
-val releaseKeystore: String? = System.getenv("UG_KEYSTORE_FILE")
 
 android {
     namespace = "com.alforjadigital.ultimatephone"
@@ -44,17 +39,6 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
-    signingConfigs {
-        if (releaseKeystore != null) {
-            create("release") {
-                storeFile = file(releaseKeystore)
-                storePassword = System.getenv("UG_KEYSTORE_PASSWORD")
-                keyAlias = System.getenv("UG_KEY_ALIAS")
-                keyPassword = System.getenv("UG_KEY_PASSWORD")
-            }
-        }
-    }
-
     // Reproducible builds (F-Droid): no Google-encrypted dependency blob in the APK.
     dependenciesInfo {
         includeInApk = false
@@ -67,8 +51,7 @@ android {
             applicationIdSuffix = ".debug"
         }
         release {
-            // Without a release key the APK is signed with the debug key so it stays installable.
-            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
+            // Never signed by Gradle: the release workflow signs in a job of its own.
             // The git commit is not part of the APK: a build from a source tarball must match.
             vcsInfo.include = false
             isMinifyEnabled = true
@@ -89,7 +72,11 @@ android {
 
     testOptions {
         unitTests {
+            isIncludeAndroidResources = true
             all {
+                // Robolectric downloads Android by itself: from the same mirror as settings.gradle.kts.
+                it.systemProperty("robolectric.dependency.repo.id", "maven-central-mirror")
+                it.systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2")
                 // Use the standard service loader so the test-only main dispatcher in src/test/resources is found
                 // (see SafeMainDispatcherFactory); the fast loader only knows Android's own factory.
                 it.systemProperty("kotlinx.coroutines.fast.service.loader", "false")
@@ -160,7 +147,7 @@ dependencies {
 
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
-    implementation(libs.androidx.hilt.navigation.compose)
+    implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
 
     testImplementation(libs.junit)
 
@@ -170,4 +157,8 @@ dependencies {
     androidTestImplementation(libs.androidx.test.ext.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.turbine)
+    testImplementation(libs.robolectric)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 }

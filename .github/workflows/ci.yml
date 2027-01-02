@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 UltimatePhone contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 name: CI
 
 on:
@@ -8,49 +11,46 @@ on:
   schedule:
     - cron: "23 4 * * 4"
 
-permissions:
-  contents: read
-
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
   check:
-    runs-on: [self-hosted, alforja]
-    timeout-minutes: 40
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      - name: Lint the workflows and the scripts of the CI
+        run: |
+          tools/ci/install-tools.sh actionlint
+          actionlint -color
+
+      - name: Test the upload to Google Play
+        run: python3 -m unittest discover -s tools/release
 
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: 21
 
-      # Also validates the Gradle wrapper checksum.
-      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - name: Android SDK
+        run: tools/ci/install-android-sdk.sh
 
-      # Robolectric downloads its Android jars while the tests run, outside Gradle's cache, and Maven
-      # Central sometimes refuses them. A partial match is still useful: only what is missing gets
-      # downloaded.
-      - name: Cache Robolectric Android jars
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.m2/repository/org/robolectric
-          key: robolectric-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
-          restore-keys: robolectric-${{ runner.os }}-
-
-      - name: Lint, static analysis, unit tests and debug build
+      - name: Check and build
         run: ./gradlew check assembleDebug
-
-      - name: Verify there are no Google dependencies (GMS, Firebase, ML Kit)
-        run: scripts/check-no-google.sh app/build/outputs/apk/debug/app-debug.apk
 
       - name: Upload reports
         if: failure()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: reports
           path: |
@@ -64,6 +64,7 @@ jobs:
           mkdir -p build/scan
           ./gradlew -q :app:dependencies --configuration releaseRuntimeClasspath > build/scan/dependencies.txt
           cp app/build/outputs/apk/release/app-release*.apk build/scan/app.apk
+          scripts/check-no-google.sh build/scan/app.apk
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -75,7 +76,7 @@ jobs:
   # After the build, over the very APK it made: nothing is compiled twice.
   apk-security:
     needs: check
-    runs-on: [self-hosted, alforja]
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -86,6 +87,9 @@ jobs:
         with:
           name: apk-to-scan
           path: build/scan
+
+      - name: gitleaks and osv-scanner
+        run: tools/ci/install-tools.sh gitleaks osv-scanner
 
       - name: Known vulnerabilities in the libraries
         run: tools/security/scan-deps.sh build/scan/dependencies.txt
@@ -105,7 +109,7 @@ jobs:
           retention-days: 7
 
   secrets:
-    runs-on: [self-hosted, alforja]
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -113,9 +117,8 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      # gitleaks v8.30.1, by digest: every commit of the branch.
+      # Every commit of the branch.
       - name: gitleaks
         run: |
-          docker run --rm -v "$PWD:/repo" -w /repo \
-            ghcr.io/gitleaks/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f \
-            git --redact --verbose --no-banner /repo
+          tools/ci/install-tools.sh gitleaks
+          gitleaks git --redact --verbose --no-banner .

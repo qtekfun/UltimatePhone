@@ -77,7 +77,7 @@ class NumberPackFileTest {
         val pack = NumberPackFile.open(file, null)!!
         assertNull(pack.lookup("+34900000001"))
         assertNotNull(pack.lookup("+34900000002"))
-        assertEquals("no leftovers", listOf("p.nums"), file.parentFile.list()!!.toList())
+        assertEquals("no leftovers", listOf("p.nums"), file.parentFile!!.list()!!.toList())
     }
 }
 
@@ -116,7 +116,7 @@ class CustomSourceUpdaterTest {
         assertNotNull(pack.lookup("+34912345678"))
         assertNotNull(pack.lookup("+34911223344"))
         assertNull(fetcher.requests.single().etag)
-        assertEquals("no partial files are left", listOf("custom-abc.nums"), updater.packFile(source).parentFile.list()!!.toList())
+        assertEquals("no partial files are left", listOf("custom-abc.nums"), updater.packFile(source).parentFile!!.list()!!.toList())
     }
 
     @Test

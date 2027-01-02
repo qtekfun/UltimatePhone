@@ -14,7 +14,7 @@ enum class SyncError {
     /** The address is plain `http`; credentials are only ever sent over HTTPS. */
     INSECURE_URL,
 
-    /** 401 or 403: wrong user or app password, or the app password was revoked. */
+    /** 401 or 403: the password is wrong, or its session was closed on the server. */
     AUTH,
 
     /** Unreachable, timed out, or a server error. Worth retrying later. */
@@ -34,6 +34,12 @@ enum class SyncError {
 
     /** Secure storage for the password is unavailable or lost the key. */
     CREDENTIALS_UNAVAILABLE,
+
+    /** The address answers, but it is not a Nextcloud. */
+    NOT_NEXTCLOUD,
+
+    /** The login page was open for too long and nobody logged in. */
+    LOGIN_EXPIRED,
 
     UNKNOWN;
 
@@ -62,8 +68,12 @@ data class SyncResult(val counters: SyncCounters = SyncCounters(), val error: Sy
     val isSuccess: Boolean get() = error == null
 }
 
-/** The app password never reaches `toString`, so it cannot end up in a log line by accident. */
-data class Credentials(val serverUrl: String, val username: String, val password: String) {
+/**
+ * An account. [username] is the name used to log in; [userId] is the one the server files things under, and may be another
+ * when the user logs in with an email address. The password never reaches `toString`, so it cannot end up in a log line
+ * by accident.
+ */
+data class Credentials(val serverUrl: String, val username: String, val password: String, val userId: String = username) {
     override fun toString(): String = "Credentials(serverUrl=$serverUrl, username=<hidden>, password=<hidden>)"
 }
 

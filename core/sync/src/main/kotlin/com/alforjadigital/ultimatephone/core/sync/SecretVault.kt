@@ -19,7 +19,7 @@ interface SecretCipher {
 }
 
 /**
- * Turns the app password into a string that is safe to keep in DataStore, and back. The string is Base64 of
+ * Turns the password of the account into a string that is safe to keep in DataStore, and back. The string is Base64 of
  * `version || cipher blob`; the password never touches disk in the clear.
  */
 class SecretVault(private val cipher: SecretCipher) {

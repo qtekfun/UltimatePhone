@@ -58,7 +58,7 @@ class WebDavTest {
         val readers = mutableSetOf<Thread>()
         val client = OkHttpWebDav.defaultClient().newBuilder().addInterceptor { chain ->
             val answer = chain.proceed(chain.request())
-            val watched = object : okio.ForwardingSource(answer.body!!.source()) {
+            val watched = object : okio.ForwardingSource(answer.body.source()) {
                 override fun read(sink: okio.Buffer, byteCount: Long): Long {
                     readers += Thread.currentThread()
                     return super.read(sink, byteCount)
@@ -200,10 +200,8 @@ class WebDavTest {
     }
 
     @Test
-    fun testConnectionReportsAuthFailure() = runTest {
+    fun aRefusedPasswordIsAnAuthError() = runTest {
         server.enqueue(MockResponse().setResponseCode(401))
-        assertEquals(SyncError.AUTH, testConnection(dav()).error)
-        server.enqueue(MockResponse().setResponseCode(207).setBody(multistatus))
-        assertTrue(testConnection(dav()).isSuccess)
+        assertEquals(SyncError.AUTH, (runCatching { dav().stat("") }.exceptionOrNull() as SyncException).error)
     }
 }

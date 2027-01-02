@@ -31,8 +31,8 @@ data class IntentSpec(val action: String? = null, val component: String? = null,
 
     fun extrasFor(packageName: String): Map<String, String> = extras.mapValues { it.value.replace(PACKAGE_PLACEHOLDER, packageName) }
 
-    private companion object {
-        const val PACKAGE_PLACEHOLDER = "{package}"
+    companion object {
+        private const val PACKAGE_PLACEHOLDER = "{package}"
     }
 }
 

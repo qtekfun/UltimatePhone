@@ -1,0 +1,2 @@
+- Nextcloud: inicia sesión en el navegador, con tu usuario de siempre. Ya no hay que crear ni copiar contraseñas de aplicación.
+- Cerrar sesión también cierra la de este móvil en Nextcloud.

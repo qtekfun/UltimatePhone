@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # A realistic run on a running emulator (1080x2400) with the debug build: default phone and screening roles, every runtime
 # permission, a contact, Spanish, the onboarding, every tab, the Settings sub-screens, and a simulated incoming call that is
-# answered and ended. It fails if the app crashes at any step. Run by .github/workflows/instrumented.yml.
+# answered and ended. It fails if the app crashes at any step. It needs an emulator, which the CI does not have: run it by hand.
 set -uo pipefail
 . "$(dirname "$0")/ui.sh"
 

@@ -3,10 +3,13 @@ package com.alforjadigital.ultimatephone.sync
 import com.alforjadigital.ultimatephone.core.spam.lists.EntryKind
 import com.alforjadigital.ultimatephone.core.spam.lists.ListEntry
 import com.alforjadigital.ultimatephone.core.spam.lists.ListType
+import com.alforjadigital.ultimatephone.core.sync.BrowserLogin
+import com.alforjadigital.ultimatephone.core.sync.Credentials
 import com.alforjadigital.ultimatephone.core.sync.DavGet
 import com.alforjadigital.ultimatephone.core.sync.DavPut
 import com.alforjadigital.ultimatephone.core.sync.DavStat
 import com.alforjadigital.ultimatephone.core.sync.LocalLists
+import com.alforjadigital.ultimatephone.core.sync.LoginStep
 import com.alforjadigital.ultimatephone.core.sync.Precondition
 import com.alforjadigital.ultimatephone.core.sync.SecretCipher
 import com.alforjadigital.ultimatephone.core.sync.SecretVault
@@ -15,7 +18,9 @@ import com.alforjadigital.ultimatephone.core.sync.SyncException
 import com.alforjadigital.ultimatephone.core.sync.WebDav
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -37,8 +42,8 @@ internal class MemorySyncSettings : SyncSettings {
 
     override val stored = data
 
-    override suspend fun saveAccount(serverUrl: String, username: String, sealedPassword: String?) {
-        data.value = data.value.copy(serverUrl = serverUrl, username = username, sealedPassword = sealedPassword ?: data.value.sealedPassword)
+    override suspend fun saveAccount(serverUrl: String, username: String, userId: String, sealedPassword: String, ownSession: Boolean) {
+        data.value = data.value.copy(serverUrl = serverUrl, username = username, userId = userId, sealedPassword = sealedPassword, ownSession = ownSession)
     }
 
     override suspend fun setEnabled(enabled: Boolean) {
@@ -88,6 +93,21 @@ internal class MemoryLists : LocalLists {
     }
 }
 
+/** A server where [account] logs in, or [error] happens. */
+internal class FakeLogin(var account: Credentials? = null, var error: SyncError = SyncError.NETWORK) : BrowserLogin {
+    val loggedOut = ArrayList<Credentials>()
+
+    override fun logIn(serverUrl: String) = flowOf(
+        LoginStep.CheckingServer,
+        LoginStep.WaitingForBrowser("$serverUrl/login"),
+        account?.let { LoginStep.LoggedIn(it) } ?: LoginStep.Failed(error)
+    )
+
+    override suspend fun logOut(credentials: Credentials) {
+        loggedOut += credentials
+    }
+}
+
 /** Tiny ETag server: enough for one device. */
 internal class OneFileDav(val requestedAuth: MutableList<String> = ArrayList()) : WebDav {
     val files = HashMap<String, Pair<String, String>>()
@@ -121,6 +141,7 @@ class SyncRepositoryTest {
     private val dav = OneFileDav()
     private val seen = ArrayList<String>()
     private var now = 5_000L
+    private val login = FakeLogin()
     private val repo = DefaultSyncRepository(
         settings = settings,
         vault = SecretVault(XorCipher()),
@@ -130,13 +151,14 @@ class SyncRepositoryTest {
             seen += credentials.username
             dav
         },
+        login = login,
         clock = { now }
     )
     private val password = "fake-app-password-123"
 
     @Test
     fun theAddressMustBeHttpsAndNothingIsSavedOtherwise() = runTest {
-        val result = repo.saveAccount("http://cloud.example.com", "alice", password)
+        val result = repo.saveAccount(Credentials("http://cloud.example.com", "alice", password))
         assertEquals(SyncError.INSECURE_URL, result.error)
         assertEquals("", settings.data.value.serverUrl)
         assertNull(settings.data.value.sealedPassword)
@@ -144,7 +166,7 @@ class SyncRepositoryTest {
 
     @Test
     fun thePasswordIsStoredSealedAndNeverInTheUiState() = runTest {
-        assertTrue(repo.saveAccount("https://cloud.example.com", "alice", password).isSuccess)
+        assertTrue(repo.saveAccount(Credentials("https://cloud.example.com", "alice", password)).isSuccess)
         val stored = settings.data.value
         assertNotNull(stored.sealedPassword)
         assertFalse(stored.sealedPassword!!.contains(password))
@@ -155,11 +177,41 @@ class SyncRepositoryTest {
     }
 
     @Test
-    fun savingWithoutAPasswordKeepsTheSavedOne() = runTest {
-        repo.saveAccount("https://cloud.example.com", "alice", password)
-        repo.saveAccount("https://cloud.example.com", "alice2", null)
-        assertEquals(password, repo.credentials()?.password)
-        assertEquals("alice2", repo.credentials()?.username)
+    fun loggingInInTheBrowserSavesTheAccountAndTurnsSyncOn() = runTest {
+        login.account = Credentials("https://cloud.example.com", "alice@example.com", password, "alice")
+        val steps = repo.signIn("https://cloud.example.com").toList()
+        assertEquals(listOf(SignInStep.CheckingServer, SignInStep.WaitingForBrowser("https://cloud.example.com/login"), SignInStep.SignedIn), steps)
+        assertTrue(repo.isEnabled())
+        assertTrue(repo.syncNow().isSuccess)
+        // Signed with the login name, in the folder of the user id.
+        assertEquals(listOf("https://cloud.example.com/remote.php/dav/files/alice", "alice@example.com"), seen)
+    }
+
+    @Test
+    fun aLoginThatFailsLeavesTheSavedAccountAlone() = runTest {
+        repo.saveAccount(Credentials("https://cloud.example.com", "alice", password))
+        assertEquals(SignInStep.Failed(SyncError.NETWORK), repo.signIn("https://other.example.com").toList().last())
+        assertEquals("https://cloud.example.com", repo.credentials()?.serverUrl)
+    }
+
+    @Test
+    fun loggingInAgainAndForgettingCloseTheSessionsThisPhoneOpened() = runTest {
+        val first = Credentials("https://cloud.example.com", "alice", "first")
+        val second = first.copy(password = "second")
+        login.account = first
+        repo.signIn(first.serverUrl).toList()
+        login.account = second
+        repo.signIn(first.serverUrl).toList()
+        assertEquals(listOf("first"), login.loggedOut.map { it.password })
+        repo.forget()
+        assertEquals(listOf("first", "second"), login.loggedOut.map { it.password })
+    }
+
+    @Test
+    fun forgettingAnAccountOfABackupLeavesItsSessionToTheOtherPhone() = runTest {
+        repo.saveAccount(Credentials("https://cloud.example.com", "alice", password))
+        repo.forget()
+        assertTrue(login.loggedOut.isEmpty())
     }
 
     @Test
@@ -170,7 +222,7 @@ class SyncRepositoryTest {
 
     @Test
     fun aSuccessfulSyncRecordsTheTimeAndUploadsTheLists() = runTest {
-        repo.saveAccount("https://cloud.example.com", "alice", password)
+        repo.saveAccount(Credentials("https://cloud.example.com", "alice", password))
         lists.add(ListType.OWN, "1", "+34600000001")
         assertTrue(repo.refreshPending())
         assertTrue(repo.syncNow().isSuccess)
@@ -182,7 +234,7 @@ class SyncRepositoryTest {
 
     @Test
     fun aFailedSyncKeepsTheErrorForTheScreenAndTheNextSuccessClearsIt() = runTest {
-        repo.saveAccount("https://cloud.example.com", "alice", password)
+        repo.saveAccount(Credentials("https://cloud.example.com", "alice", password))
         dav.failWith = SyncException(SyncError.AUTH, "HTTP 401")
         assertEquals(SyncError.AUTH, repo.syncNow().error)
         assertEquals(SyncError.AUTH, repo.state.first().lastError)
@@ -193,7 +245,7 @@ class SyncRepositoryTest {
 
     @Test
     fun backgroundSyncOnlyRunsWhenEnabled() = runTest {
-        repo.saveAccount("https://cloud.example.com", "alice", password)
+        repo.saveAccount(Credentials("https://cloud.example.com", "alice", password))
         assertNull(repo.syncIfEnabled())
         repo.setEnabled(true)
         assertNotNull(repo.syncIfEnabled())
@@ -201,7 +253,7 @@ class SyncRepositoryTest {
 
     @Test
     fun forgettingRemovesTheAccountThePasswordAndTheBookkeeping() = runTest {
-        repo.saveAccount("https://cloud.example.com", "alice", password)
+        repo.saveAccount(Credentials("https://cloud.example.com", "alice", password))
         repo.setEnabled(true)
         repo.syncNow()
         repo.forget()
@@ -223,7 +275,8 @@ class SyncRepositoryTest {
                 }
             ),
             lists = lists,
-            davFactory = WebDavFactory { _, _ -> dav }
+            davFactory = WebDavFactory { _, _ -> dav },
+            login = login
         )
         assertEquals(SyncError.CREDENTIALS_UNAVAILABLE, broken.syncNow().error)
         assertNull(broken.credentials())
@@ -231,7 +284,7 @@ class SyncRepositoryTest {
 
     @Test
     fun uiStateCarriesNoSecretEvenWhenPrinted() = runTest {
-        repo.saveAccount("https://cloud.example.com", "alice", password)
+        repo.saveAccount(Credentials("https://cloud.example.com", "alice", password))
         val text = repo.state.map { it.toString() }.first()
         assertFalse(text.contains(password))
     }
